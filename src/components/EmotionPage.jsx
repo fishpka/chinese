@@ -1,6 +1,6 @@
 import { ArrowLeft } from 'lucide-react';
 import { trackEvent } from '../lib/analytics/umami.js';
-import { emotionPath, homePath, wordPath } from '../lib/routes.js';
+import { useArchiveLinks } from '../lib/archiveNavigation.js';
 
 function uniqueByTerm(entries) {
   const seen = new Set();
@@ -13,6 +13,7 @@ function uniqueByTerm(entries) {
 }
 
 export default function EmotionPage({ category, entries, messages }) {
+  const { resultsLink, emotionLink, wordLink } = useArchiveLinks();
   const categoryEntries = uniqueByTerm(entries.filter((entry) => (
     entry.category === category || entry.editable.emotions.includes(category)
   )));
@@ -24,7 +25,7 @@ export default function EmotionPage({ category, entries, messages }) {
     <section className="mx-auto max-w-7xl px-5 py-10 sm:px-8 lg:px-12 lg:py-14">
       <a
         className="inline-flex items-center gap-2 text-sm text-muted hover:text-ink dark:text-muted-dark dark:hover:text-moon"
-        href={homePath()}
+        href={resultsLink()}
         onClick={() => trackEvent('emotion_page_back_click', {
           category,
         })}
@@ -44,7 +45,7 @@ export default function EmotionPage({ category, entries, messages }) {
             <a
               key={emotion}
               className="emotion-tag bg-paper px-3 py-1.5 text-xs text-muted transition-colors hover:text-ink dark:bg-panel dark:text-muted-dark dark:hover:text-moon"
-              href={emotionPath(emotion)}
+              href={emotionLink(emotion)}
               onClick={() => trackEvent('emotion_tag_click', {
                 emotion,
                 source: 'emotion_page',
@@ -64,7 +65,7 @@ export default function EmotionPage({ category, entries, messages }) {
           <a
             key={entry.id}
             className="border border-line bg-paper p-5 transition-colors hover:border-accent dark:border-line-dark dark:bg-panel dark:hover:border-accent-soft"
-            href={wordPath(entry.editable.term)}
+            href={wordLink(entry.editable.term)}
             onClick={() => trackEvent('emotion_word_click', {
               term: entry.editable.term,
               category,

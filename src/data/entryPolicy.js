@@ -59,11 +59,13 @@ export function consolidateEntries(records) {
   return [...groups.entries()].map(([canonicalTerm, members]) => {
     const chosen = members.find((entry) => entry.term === canonicalTerm) || members[0];
     const aliases = [...new Set(members.flatMap((entry) => [entry.term, entry.legacyTerm]))].filter((term) => term !== canonicalTerm);
+    const variantSearchText = [...new Set(members.map((entry) => entry.searchableText))]
+      .filter((text) => text !== chosen.searchableText);
     return {
-      ...chosen, term: canonicalTerm, canonicalTerm, aliases,
+      ...chosen, term: canonicalTerm, canonicalTerm, aliases, variantSearchText,
       editable: { ...chosen.editable, term: canonicalTerm },
       // Preserve the searchable original explanations and existing query behavior.
-      searchableText: [...new Set(members.map((entry) => entry.searchableText)), canonicalTerm, ...aliases].join(' '),
+      searchableText: [chosen.searchableText, ...variantSearchText, canonicalTerm, ...aliases].join(' '),
     };
   });
 }

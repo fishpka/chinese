@@ -1,7 +1,7 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { RefreshCw, Search, X } from 'lucide-react';
 import { trackEvent } from '../lib/analytics/umami.js';
-import { wordPath } from '../lib/routes.js';
+import { useArchiveLinks } from '../lib/archiveNavigation.js';
 
 const categoryNames = {
   zh: { 成語: '成語', 典故: '典故', 文化詞彙: '文化詞彙' },
@@ -19,12 +19,51 @@ export default function SearchPanel({
   popularWords,
   onRefreshPopularWords,
   onQueryChange,
+  onShowResults,
 }) {
+  const { wordLink } = useArchiveLinks();
+  const inputRef = useRef(null);
   const [isSearchFocused, setIsSearchFocused] = useState(false);
-  const showAutocomplete = isSearchFocused && autocompleteSuggestions.length > 0;
+  const [isComposing, setIsComposing] = useState(false);
+  const [activeIndex, setActiveIndex] = useState(-1);
+  const showAutocomplete = isSearchFocused && !isComposing && autocompleteSuggestions.length > 0;
+  const activeSuggestion = showAutocomplete ? autocompleteSuggestions[activeIndex] : undefined;
+
+  function chooseSuggestion(suggestion) {
+    trackEvent('autocomplete_select', { term: suggestion.term, category: suggestion.category, query });
+    onQueryChange(suggestion.term);
+    setIsSearchFocused(false);
+    setActiveIndex(-1);
+    onShowResults();
+  }
+
+  function handleSearchKeys(event) {
+    if (isComposing || event.nativeEvent.isComposing || event.keyCode === 229) return;
+    if (event.key === 'Escape' && showAutocomplete) {
+      event.preventDefault();
+      setIsSearchFocused(false);
+      setActiveIndex(-1);
+    }
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      if (activeSuggestion) chooseSuggestion(activeSuggestion);
+      else {
+        setIsSearchFocused(false);
+        onShowResults();
+      }
+    }
+    if (autocompleteSuggestions.length && ['ArrowDown', 'ArrowUp'].includes(event.key)) {
+      event.preventDefault();
+      setIsSearchFocused(true);
+      const last = autocompleteSuggestions.length - 1;
+      const nextIndex = event.key === 'ArrowDown' ? (activeIndex >= last ? 0 : activeIndex + 1)
+        : (activeIndex <= 0 ? last : activeIndex - 1);
+      setActiveIndex(nextIndex);
+    }
+  }
 
   return (
-    <section className="search-panel border-y border-line py-7 dark:border-line-dark sm:py-9" aria-label="語感搜尋">
+    <section className="search-panel border-y border-line py-7 dark:border-line-dark sm:py-9" aria-label={messages.searchAria}>
       <div className="grid items-start gap-7 lg:grid-cols-[15rem_1fr]">
         <div>
           <p className="label">{messages.searchLabel}</p>
@@ -40,17 +79,27 @@ export default function SearchPanel({
               <Search className="shrink-0 text-muted dark:text-muted-dark" size={20} />
               <input
                 id="nuance-search"
+                ref={inputRef}
                 className="w-full bg-transparent text-xl font-medium outline-none placeholder:text-faint dark:placeholder:text-faint-dark sm:text-2xl"
                 type="search"
                 value={query}
-                onBlur={() => setIsSearchFocused(false)}
-                onChange={(event) => onQueryChange(event.target.value)}
+                onBlur={() => { setIsSearchFocused(false); setActiveIndex(-1); }}
+                onChange={(event) => {
+                  onQueryChange(event.target.value);
+                  setIsSearchFocused(true);
+                  setActiveIndex(-1);
+                }}
+                onKeyDown={handleSearchKeys}
+                onCompositionStart={() => setIsComposing(true)}
+                onCompositionEnd={() => setIsComposing(false)}
                 onFocus={() => setIsSearchFocused(true)}
                 placeholder={messages.placeholder}
                 autoComplete="off"
+                role="combobox"
                 aria-autocomplete="list"
+                aria-activedescendant={activeSuggestion ? `search-option-${activeSuggestion.id}` : undefined}
                 aria-expanded={showAutocomplete}
-                aria-controls="nuance-search-suggestions"
+                aria-controls={showAutocomplete ? "nuance-search-suggestions" : undefined}
               />
               {query && (
                 <button
@@ -61,6 +110,8 @@ export default function SearchPanel({
                       query,
                     });
                     onQueryChange('');
+                    setActiveIndex(-1);
+                    inputRef.current?.focus();
                   }}
                   aria-label={messages.clear}
                 >
@@ -75,21 +126,16 @@ export default function SearchPanel({
                 className="absolute left-0 right-0 top-full z-20 mt-3 border border-line bg-paper shadow-lg shadow-ink/5 dark:border-line-dark dark:bg-panel dark:shadow-black/20"
                 role="listbox"
               >
-                {autocompleteSuggestions.map((suggestion) => (
+                {autocompleteSuggestions.map((suggestion, index) => (
                   <button
                     key={suggestion.id}
                     type="button"
-                    className="grid w-full gap-2 border-b border-line px-4 py-3 text-left transition-colors last:border-b-0 hover:bg-canvas focus:bg-canvas focus:outline-none dark:border-line-dark dark:hover:bg-night dark:focus:bg-night sm:grid-cols-[minmax(8rem,1fr)_minmax(10rem,1.45fr)] sm:items-center"
+                    className="grid w-full gap-2 border-b border-line px-4 py-3 text-left transition-colors last:border-b-0 hover:bg-canvas aria-selected:bg-canvas focus:bg-canvas focus:outline-none dark:border-line-dark dark:hover:bg-night dark:aria-selected:bg-night dark:focus:bg-night sm:grid-cols-[minmax(8rem,1fr)_minmax(10rem,1.45fr)] sm:items-center"
                     onMouseDown={(event) => event.preventDefault()}
-                    onClick={() => {
-                      trackEvent('autocomplete_select', {
-                        term: suggestion.term,
-                        category: suggestion.category,
-                        query,
-                      });
-                      onQueryChange(suggestion.term);
-                      setIsSearchFocused(false);
-                    }}
+                    id={`search-option-${suggestion.id}`}
+                    tabIndex={-1}
+                    aria-selected={index === activeIndex}
+                    onClick={() => chooseSuggestion(suggestion)}
                     role="option"
                   >
                     <span className="min-w-0">
@@ -136,12 +182,12 @@ export default function SearchPanel({
                 {emotion[locale]}
               </button>
             ))}
-            <span className="ml-auto pt-2 text-xs text-muted dark:text-muted-dark sm:pt-0">
+            <span role="status" className="ml-auto pt-2 text-xs text-muted dark:text-muted-dark sm:pt-0">
               {resultCount === null ? messages.loading : `${resultCount} ${messages.matches}`}
             </span>
           </div>
 
-          <div className="mt-7 border-t border-line pt-5 dark:border-line-dark">
+          {!query.trim() && popularWords.length > 0 ? <div className="mt-7 border-t border-line pt-5 dark:border-line-dark">
             <div className="flex items-center gap-2">
               <p className="text-xs tracking-[0.18em] text-muted dark:text-muted-dark">{messages.popular}</p>
               <button
@@ -163,7 +209,7 @@ export default function SearchPanel({
                       ? 'border-ink bg-ink text-canvas dark:border-moon dark:bg-moon dark:text-night'
                       : 'border-line bg-paper text-ink hover:border-accent dark:border-line-dark dark:bg-panel dark:text-moon dark:hover:border-accent-soft'
                   }`}
-                href={wordPath(word.query)}
+                href={wordLink(word.query)}
                 onClick={() => trackEvent('popular_word_click', {
                   term: word.query,
                   rank: index + 1,
@@ -182,7 +228,7 @@ export default function SearchPanel({
                 </a>
               ))}
             </div>
-          </div>
+          </div> : null}
         </div>
       </div>
     </section>

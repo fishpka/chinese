@@ -1,7 +1,7 @@
 import { motion } from 'framer-motion';
 import { ExternalLink } from 'lucide-react';
 import { trackEvent } from '../lib/analytics/umami.js';
-import { emotionPath, wordPath } from '../lib/routes.js';
+import { useArchiveLinks } from '../lib/archiveNavigation.js';
 
 const categoryNames = {
   zh: { 成語: '成語', 典故: '典故', 文化詞彙: '文化詞彙' },
@@ -34,6 +34,7 @@ export default function ExpressionCard({ entry, locale, messages, index, reduceM
 }
 
 function ReadCard({ entry, example, locale, messages, reduceMotion }) {
+  const { emotionLink, wordLink } = useArchiveLinks();
   return (
     <motion.div
       initial={false}
@@ -46,7 +47,7 @@ function ReadCard({ entry, example, locale, messages, reduceMotion }) {
           <h3 className="text-3xl font-medium tracking-tight sm:text-4xl">
             <a
               className="transition-colors hover:text-accent dark:hover:text-accent-soft"
-              href={wordPath(entry.editable.term)}
+              href={wordLink(entry.editable.term)}
               onClick={() => trackEvent('word_card_title_click', {
                 term: entry.editable.term,
                 category: entry.category,
@@ -66,7 +67,7 @@ function ReadCard({ entry, example, locale, messages, reduceMotion }) {
           <a
             key={emotion}
             className="emotion-tag bg-canvas px-3 py-1.5 text-xs text-muted transition-colors hover:text-ink dark:bg-night dark:text-muted-dark dark:hover:text-moon"
-            href={emotionPath(emotion)}
+            href={emotionLink(emotion)}
             onClick={() => trackEvent('emotion_tag_click', {
               emotion,
               source: 'word_card',
@@ -80,7 +81,7 @@ function ReadCard({ entry, example, locale, messages, reduceMotion }) {
 
       <a
         className="mt-5 inline-flex items-center gap-2 text-xs tracking-[0.12em] text-accent transition-colors hover:text-ink dark:text-accent-soft dark:hover:text-moon"
-        href={wordPath(entry.editable.term)}
+        href={wordLink(entry.editable.term)}
         onClick={() => trackEvent('word_card_open_click', {
           term: entry.editable.term,
           category: entry.category,

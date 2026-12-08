@@ -1,10 +1,11 @@
 import { motion } from 'framer-motion';
 import { locales } from '../i18n.js';
 import { trackEvent } from '../lib/analytics/umami.js';
-import { homePath } from '../lib/routes.js';
+import { useArchiveLinks } from '../lib/archiveNavigation.js';
 import ThemeToggle from './ThemeToggle.jsx';
 
 export default function Header({ locale, messages, theme, onLocaleChange, onThemeToggle }) {
+  const { homeLink } = useArchiveLinks();
   return (
     <motion.header
       className="site-header sticky top-0 z-30 border-b border-line bg-canvas/90 backdrop-blur-xl dark:border-line-dark dark:bg-night/88"
@@ -15,7 +16,7 @@ export default function Header({ locale, messages, theme, onLocaleChange, onThem
       <div className="mx-auto flex h-17 max-w-7xl items-center justify-between px-5 sm:px-8 lg:px-12">
         <a
           className="flex items-center gap-3"
-          href={homePath()}
+          href={homeLink()}
           aria-label={messages.brandSubtitle}
           onClick={() => trackEvent('nav_home_click', { location: 'header_brand' })}
         >
@@ -34,14 +35,14 @@ export default function Header({ locale, messages, theme, onLocaleChange, onThem
           <nav className="hidden items-center gap-7 text-sm text-muted dark:text-muted-dark md:flex" aria-label="主要導覽">
             <a
               className="ink-link transition-colors hover:text-ink dark:hover:text-moon"
-              href={`${homePath()}#explore`}
+              href={homeLink('#explore')}
               onClick={() => trackEvent('nav_anchor_click', { target: 'explore' })}
             >
               {messages.navExplore}
             </a>
             <a
               className="ink-link transition-colors hover:text-ink dark:hover:text-moon"
-              href={`${homePath()}#method`}
+              href={homeLink('#method')}
               onClick={() => trackEvent('nav_anchor_click', { target: 'method' })}
             >
               {messages.navAbout}

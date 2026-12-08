@@ -1,6 +1,4 @@
-import { ArrowDown } from 'lucide-react';
 import { motion, useReducedMotion } from 'framer-motion';
-import { trackEvent } from '../lib/analytics/umami.js';
 
 export default function Hero({ messages }) {
   const reduceMotion = useReducedMotion();
@@ -11,45 +9,36 @@ export default function Hero({ messages }) {
   });
 
   return (
-    <section className="hero-section mx-auto grid max-w-7xl gap-10 px-5 pb-16 pt-12 sm:px-8 sm:pt-18 lg:grid-cols-[1fr_20rem] lg:px-12 lg:pb-22 lg:pt-22">
+    <section className="hero-section mx-auto grid max-w-7xl px-5 pb-6 pt-7 sm:px-8 lg:px-12 lg:pb-10 lg:pt-14">
       <div>
         <motion.p {...reveal(0)} className="label">
           {messages.heroLabel}
         </motion.p>
         <motion.h1
           {...reveal(0.07)}
-          className="mt-8 max-w-4xl text-[clamp(1.75rem,4.4vw,3.9rem)] font-medium leading-[1.08] tracking-[-0.045em]"
+          className="mt-3 max-w-4xl text-[clamp(1.75rem,4.4vw,3.9rem)] font-medium leading-[1.08] tracking-[-0.045em]"
         >
           {messages.heroTitle}
           <span className="block text-accent dark:text-accent-soft">{messages.heroAccent}</span>
         </motion.h1>
         <motion.p
           {...reveal(0.15)}
-          className="mt-9 max-w-xl text-base leading-8 text-muted dark:text-muted-dark sm:text-lg"
+          className="mt-3 max-w-xl text-base leading-8 text-muted dark:text-muted-dark sm:text-lg"
         >
           {messages.heroBody}
         </motion.p>
       </div>
 
-      <motion.aside
-        {...reveal(0.2)}
-        id="method"
-        className="hero-note flex flex-col justify-end border-t border-line pt-6 text-sm leading-7 text-muted dark:border-line-dark dark:text-muted-dark lg:border-l lg:border-t-0 lg:pl-8 lg:pt-0"
-      >
-        <div className="verse-mark" aria-hidden="true">
-          <span>言</span>
-          <p>{messages.verse}</p>
-        </div>
-        <p className="label mb-4">{messages.methodLabel}</p>
-        <p>{messages.method}</p>
-        <a
-          className="mt-7 inline-flex items-center gap-2 text-ink dark:text-moon"
-          href="#explore"
-          onClick={() => trackEvent('hero_begin_click')}
-        >
-          {messages.begin} <ArrowDown size={15} />
-        </a>
-      </motion.aside>
     </section>
+  );
+}
+
+
+export function SearchMethod({ messages }) {
+  return (
+    <aside id="method" className="scroll-mt-28 mt-12 border-t border-line pt-6 dark:border-line-dark">
+      <h2 className="text-lg font-medium">{messages.methodLabel}</h2>
+      <p className="mt-2 max-w-prose text-sm leading-7 text-muted dark:text-muted-dark">{messages.method}</p>
+    </aside>
   );
 }

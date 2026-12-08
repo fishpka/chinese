@@ -1,54 +1,65 @@
 const searchCharacterMap = {
   慮: '虑', 獨: '独', 曖: '暧', 無: '无', 懷: '怀', 舊: '旧', 關: '关',
-  係: '系', 複: '复', 雜: '杂', 藥: '药', 救: '救', 險: '险', 惡: '恶',
+  係: '系', 複: '复', 雜: '杂', 藥: '药', 險: '险', 惡: '恶',
   詞: '词', 語: '语', 節: '节', 氣: '气', 憶: '忆', 戀: '恋', 寫: '写',
-  說: '说', 離: '离', 疏: '疏', 鬱: '郁', 煩: '烦', 憂: '忧',
+  說: '说', 離: '离', 鬱: '郁', 煩: '烦', 憂: '忧', 見: '见', 傾: '倾',
+  憐: '怜', 風: '风', 驚: '惊', 嘆: '叹', 聲: '声', 樂: '乐', 愛: '爱',
 };
 
+const hanOnly = /^\p{Script=Han}+$/u;
+const indexedEntries = new WeakMap();
+
 export function normalizeSearchText(value) {
-  return value
-    .toLocaleLowerCase()
+  return value.normalize('NFKD').toLowerCase().replace(/\p{Mark}/gu, '')
     .replace(/./gu, (character) => searchCharacterMap[character] || character)
-    .replace(/[^\p{Script=Han}\p{Letter}\p{Number}]+/gu, '');
+    .replace(/[^\p{Letter}\p{Number}]+/gu, ' ')
+    .replace(/(\p{Script=Han}) +(?=\p{Script=Han})/gu, '$1')
+    .replace(/(\p{Script=Han})(?=[\p{Script=Latin}\p{Number}])/gu, '$1 ')
+    .replace(/([\p{Script=Latin}\p{Number}])(?=\p{Script=Han})/gu, '$1 ')
+    .trim();
 }
 
-function includesCharactersInOrder(haystack, needle) {
-  let position = 0;
-
-  for (const character of needle) {
-    position = haystack.indexOf(character, position);
-    if (position === -1) return false;
-    position += character.length;
+function indexEntry(entry) {
+  if (!indexedEntries.has(entry)) {
+    indexedEntries.set(entry, {
+      term: normalizeSearchText(entry.editable.term || entry.term),
+      aliases: (entry.aliases || []).map(normalizeSearchText),
+      emotions: entry.editable.emotions.map(normalizeSearchText),
+      category: normalizeSearchText(entry.category),
+      body: normalizeSearchText(entry.searchableText),
+    });
   }
+  return indexedEntries.get(entry);
+}
 
-  return true;
+function includesPhrase(text, phrase) {
+  if (hanOnly.test(phrase)) return text.includes(phrase);
+  return ` ${text} `.includes(` ${phrase} `);
+}
+
+function scoreEntry(entry, needle) {
+  const { term, aliases, emotions, category, body } = indexEntry(entry);
+  if (term === needle || aliases.includes(needle)) return 120;
+  if (hanOnly.test(needle) && [term, ...aliases].some((name) => name.startsWith(needle))) return 100;
+  if ([term, ...aliases].some((name) => includesPhrase(name, needle))) return 90;
+  if (emotions.some((emotion) => includesPhrase(emotion, needle))) return 78;
+  if (includesPhrase(category, needle)) return 70;
+  return includesPhrase(body, needle) ? 42 : 0;
 }
 
 export function matchesQuery(entry, query) {
   if (!query.trim()) return true;
-
   const needle = normalizeSearchText(query);
-  const haystack = normalizeSearchText(entry.searchableText);
-  return haystack.includes(needle) || includesCharactersInOrder(haystack, needle);
+  return Boolean(needle && scoreEntry(entry, needle));
 }
 
-export function scoreAutocompleteMatch(entry, query) {
+export function searchEntries(entries, query) {
+  if (!query.trim()) return entries;
   const needle = normalizeSearchText(query);
-  if (!needle) return 0;
-
-  const term = normalizeSearchText(entry.editable.term || entry.term);
-  const emotions = normalizeSearchText(entry.editable.emotions.join(''));
-  const category = normalizeSearchText(entry.category);
-  const searchableText = normalizeSearchText(entry.searchableText);
-
-  if (term === needle) return 120;
-  if (term.startsWith(needle)) return 100 - term.length;
-  if (term.includes(needle)) return 86 - term.indexOf(needle);
-  if (emotions.includes(needle)) return 78;
-  if (category.includes(needle)) return 70;
-  if (includesCharactersInOrder(term, needle)) return 62 - Math.max(0, term.length - needle.length);
-  if (searchableText.includes(needle)) return 42;
-  if (includesCharactersInOrder(searchableText, needle)) return 24;
-  return 0;
+  if (!needle) return [];
+  return entries
+    .map((entry) => ({ entry, score: scoreEntry(entry, needle) }))
+    .filter(({ score }) => score > 0)
+    .sort((left, right) => right.score - left.score)
+    .map(({ entry }) => entry);
 }
-

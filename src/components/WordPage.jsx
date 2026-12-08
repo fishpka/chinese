@@ -1,59 +1,21 @@
-import { ArrowLeft, BookOpen, Network, Tags } from 'lucide-react';
+import { ArrowLeft, Network, Tags } from 'lucide-react';
 import { trackEvent } from '../lib/analytics/umami.js';
-import { emotionPath, homePath, wordPath } from '../lib/routes.js';
+import { useArchiveLinks } from '../lib/archiveNavigation.js';
+import { getWordConnections } from '../lib/relatedEntries.js';
+import { firstMeetingTerms } from '../data/wordComparisons.js';
 
-function uniqueByTerm(entries) {
-  const seen = new Set();
-  return entries.filter((entry) => {
-    const term = entry.editable.term;
-    if (seen.has(term)) return false;
-    seen.add(term);
-    return true;
-  });
-}
-
-function getRelatedEntries(entry, entries) {
-  const termCharacters = new Set([...entry.editable.term]);
-  return uniqueByTerm(entries)
-    .filter((candidate) => candidate.id !== entry.id)
-    .map((candidate) => {
-      const sharedEmotion = candidate.editable.emotions.filter((emotion) => entry.editable.emotions.includes(emotion)).length;
-      const sharedCharacters = [...candidate.editable.term].filter((character) => termCharacters.has(character)).length;
-      const sameCategory = candidate.category === entry.category ? 2 : 0;
-      return { candidate, score: sharedEmotion * 4 + sharedCharacters + sameCategory };
-    })
-    .filter(({ score }) => score > 0)
-    .sort((a, b) => b.score - a.score)
-    .slice(0, 8)
-    .map(({ candidate }) => candidate);
-}
-
-function getSameEmotionEntries(entry, entries) {
-  const primaryEmotion = entry.editable.emotions[0];
-  if (!primaryEmotion) return [];
-  return uniqueByTerm(entries)
-    .filter((candidate) => candidate.id !== entry.id && candidate.editable.emotions.includes(primaryEmotion))
-    .slice(0, 8);
-}
-
-function getRecommendedEntries(entry, entries) {
-  const uniqueEntries = uniqueByTerm(entries).filter((candidate) => candidate.id !== entry.id);
-  const currentIndex = uniqueEntries.findIndex((candidate) => candidate.term === entry.term);
-  return [...uniqueEntries.slice(currentIndex + 1), ...uniqueEntries.slice(0, currentIndex + 1)].slice(0, 6);
-}
-
-export default function WordPage({ entry, entries, locale, messages }) {
+export default function WordPage({ entry, entries, locale, messages, connections }) {
+  const { resultsLink, emotionLink, wordLink } = useArchiveLinks();
   const selected = entry.content[locale] || entry.content.zh;
   const example = selected.example || entry.content.zh.example;
-  const relatedEntries = getRelatedEntries(entry, entries);
-  const sameEmotionEntries = getSameEmotionEntries(entry, entries);
-  const recommendedEntries = getRecommendedEntries(entry, entries);
+  const { related, sameEmotion, compared } = connections || getWordConnections(entry, entries);
+  const usage = entry.editable.scenario;
 
   return (
     <article className="mx-auto max-w-7xl px-5 py-10 sm:px-8 lg:px-12 lg:py-14">
       <a
         className="inline-flex items-center gap-2 text-sm text-muted hover:text-ink dark:text-muted-dark dark:hover:text-moon"
-        href={homePath()}
+        href={resultsLink()}
         onClick={() => trackEvent('word_page_back_click', {
           term: entry.editable.term,
         })}
@@ -67,11 +29,11 @@ export default function WordPage({ entry, entries, locale, messages }) {
           <p className="label">{messages.wordPageLabel}</p>
           <h1 className="mt-4 text-5xl font-medium tracking-tight sm:text-6xl">{entry.editable.term}</h1>
           <div className="mt-5 flex flex-wrap gap-2">
-            {[entry.category, ...entry.editable.emotions].map((emotion) => (
+            {[...new Set([entry.category, ...entry.editable.emotions])].map((emotion) => (
               <a
                 key={emotion}
                 className="emotion-tag bg-paper px-3 py-1.5 text-xs text-muted transition-colors hover:text-ink dark:bg-panel dark:text-muted-dark dark:hover:text-moon"
-                href={emotionPath(emotion)}
+                href={emotionLink(emotion)}
                 onClick={() => trackEvent('emotion_tag_click', {
                   emotion,
                   source: 'word_page',
@@ -85,17 +47,33 @@ export default function WordPage({ entry, entries, locale, messages }) {
         </div>
         <div className="mt-8 space-y-6 text-sm leading-7 lg:mt-0">
           <Detail label={messages.description} text={selected.description} />
-          <Detail label={messages.english} text={entry.editable.english} />
-          <Detail label={messages.french} text={entry.editable.french} />
-          <Detail label={messages.scenario} text={entry.editable.scenario} />
+          {usage !== selected.description && <Detail label={messages.scenario} text={usage} />}
           {example && <Detail label={messages.example} text={example} emphasized />}
+          {locale !== 'en' && <Detail label={messages.english} text={entry.editable.english} />}
+          {locale !== 'fr' && <Detail label={messages.french} text={entry.editable.french} />}
         </div>
       </section>
 
-      <div className="mt-10 grid gap-8 lg:grid-cols-3">
-        <LinkSection icon={<Network size={17} />} title={messages.relatedWords} entries={relatedEntries} source="related_words" messages={messages} />
-        <LinkSection icon={<Tags size={17} />} title={messages.sameEmotionWords} entries={sameEmotionEntries} source="same_emotion_words" messages={messages} />
-        <LinkSection icon={<BookOpen size={17} />} title={messages.recommendedReading} entries={recommendedEntries} source="recommended_reading" messages={messages} />
+      {compared.length > 1 && (
+        <section className="mt-10" aria-labelledby="word-comparison-heading">
+          <h2 id="word-comparison-heading" className="text-xl font-medium">{messages.compareUsage}</h2>
+          <dl className="mt-4 grid gap-3 sm:grid-cols-3">
+            {compared.map(({ term }) => (
+              <div key={term} className="border border-line bg-paper p-4 dark:border-line-dark dark:bg-panel">
+                <dt className="font-medium" lang="zh">
+                  {term === entry.term ? term : <a className="underline" href={wordLink(term)}>{term}</a>}
+                </dt>
+                <dd className="mt-2 text-sm leading-7 text-muted dark:text-muted-dark">{firstMeetingTerms[term][locale]}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+      )}
+      <div className="mt-10 grid gap-8 lg:grid-cols-2">
+        <LinkSection icon={<Network size={17} />} title={messages.relatedWords} entries={related} source="related_words" messages={messages} />
+        {sameEmotion.length > 0 && (
+          <LinkSection icon={<Tags size={17} />} title={messages.sameEmotionWords} entries={sameEmotion} source="same_emotion_words" messages={messages} />
+        )}
       </div>
     </article>
   );
@@ -111,6 +89,7 @@ function Detail({ label, text, emphasized = false }) {
 }
 
 function LinkSection({ icon, title, entries, source, messages }) {
+  const { wordLink } = useArchiveLinks();
   return (
     <section className="border border-line bg-paper p-5 dark:border-line-dark dark:bg-panel">
       <h2 className="flex items-center gap-2 text-base font-medium">
@@ -122,7 +101,7 @@ function LinkSection({ icon, title, entries, source, messages }) {
           <a
             key={entry.id}
             className="group border border-line bg-canvas px-4 py-3 transition-colors hover:border-accent dark:border-line-dark dark:bg-night dark:hover:border-accent-soft"
-            href={wordPath(entry.editable.term)}
+            href={wordLink(entry.editable.term)}
             onClick={() => trackEvent('word_recommendation_click', {
               term: entry.editable.term,
               source,

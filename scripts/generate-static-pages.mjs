@@ -1,16 +1,38 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
+import { createHash } from 'node:crypto';
+import { packArchiveEntry } from '../src/data/archivePayload.js';
+import { getWordConnections } from '../src/lib/relatedEntries.js';
 import { createServer } from 'vite';
 import { loadSeoData, siteUrl, homeTitle, homeDescription, wordMetadata, wordUrl, emotionUrl, escapeHtml as e } from './seo-data.mjs';
 const dist = path.resolve('dist');
 const { entries, emotions, aliases, excluded, legacyTerms } = await loadSeoData();
+const packedArchive = JSON.stringify(entries.map((entry) => packArchiveEntry(entry, true)));
+const archiveHash = createHash('sha256').update(packedArchive).digest('hex').slice(0, 12);
+const archiveFile = `assets/archive-${archiveHash}.json`;
+await writeFile(path.join(dist, archiveFile), packedArchive);
+
+function bootstrap(records, options = {}) {
+  return { total: entries.length, records: records.map((entry) => packArchiveEntry(entry)), ...options };
+}
+
+function wordBootstrap(entry) {
+  const connections = Object.fromEntries(
+    Object.entries(getWordConnections(entry, entries)).map(([key, items]) => [
+      key,
+      items.map(({ id, term, editable: { emotions } }) => ({ id, term, editable: { term, emotions } })),
+    ]),
+  );
+  return bootstrap([entry], { connections });
+}
+
 const shell = await readFile(path.join(dist, 'index.html'), 'utf8');
 // Reuse existing React components instead of maintaining a second, flashing text UI.
 const server = await createServer({ server: { middlewareMode: true, hmr: false, ws: false }, appType: 'custom' });
 try {
   const { renderArchive } = await server.ssrLoadModule('/entry-server.jsx');
   function link(url, label) { return `<a href="${e(url)}">${e(label)}</a>`; }
-  function renderPage({ title, description, url, content, schema, pageType = 'canonical', noindex = false }) {
+  function renderPage({ title, description, url, content, schema, seed, pageType = 'canonical', noindex = false }) {
     let html = shell.replace(/<title>[^<]*<\/title>/, () => `<title>${e(title)}</title>`);
     for (const name of ['description', 'og:title', 'og:description', 'og:url', 'twitter:title', 'twitter:description']) {
       const value = name.endsWith('title') ? title : name === 'og:url' ? url || siteUrl : description;
@@ -21,7 +43,9 @@ try {
     html = html.replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>/, () => schema ? `<script type="application/ld+json">${json}</script>` : '');
     if (noindex) html = html.replace(/<meta name="robots" content="[^"]*"[^>]*>/, '<meta name="robots" content="noindex,follow">');
     html = html.replace('<html lang="zh-Hant">', `<html lang="zh-Hant" data-page-type="${pageType}">`);
-    return html.replace('<div id="root"></div>', () => `<div id="root">${content}</div>`).replace(/[ \t]+$/gm, '');
+    const data = seed ? JSON.stringify(seed).replaceAll('<', '\\u003c') : '';
+    const bootstrapScript = data ? `<script id="archive-bootstrap" type="application/json">${data}</script>` : '';
+    return html.replace('<div id="root"></div>', () => `<div id="root">${content}</div>${bootstrapScript}`).replace(/[ \t]+$/gm, '');
   }
   async function writePage(routeUrl, options) {
     const relative = decodeURIComponent(new URL(routeUrl).pathname.replace(/^\/chinese\//, ''));
@@ -35,7 +59,7 @@ try {
     const url = wordUrl(entry.term);
     const content = renderArchive(entries, new URL(url).pathname);
     const options = {
-      ...wordMetadata(entry), url, content,
+      ...wordMetadata(entry), url, content, seed: wordBootstrap(entry),
       schema: { '@context': 'https://schema.org', '@type': 'DefinedTerm', name: entry.term,
         alternateName: entry.aliases, description: entry.providedContent.zh.description, url,
         inDefinedTermSet: { '@type': 'DefinedTermSet', name: '中文語境', url: siteUrl } },
@@ -67,13 +91,13 @@ try {
     const selected = entries.filter((entry) => entry.category === emotion || entry.editable.emotions.includes(emotion));
     await writePage(url, { title: `${emotion}成語與中文詞語｜Chinese Vocabulary - 中文語境`,
       description: `探索 ${selected.length} 個「${emotion}」相關中文詞語、成語、文化解釋及原始使用情境。Chinese vocabulary in context.`, url,
-      content: renderArchive(entries, new URL(url).pathname),
+      content: renderArchive(entries, new URL(url).pathname), seed: bootstrap(selected),
       schema: { '@context': 'https://schema.org', '@type': 'CollectionPage', name: `${emotion}｜中文語境`, url,
         mainEntity: { '@type': 'ItemList', itemListElement: selected.map((entry, index) => ({ '@type': 'ListItem', position: index + 1, name: entry.term, url: wordUrl(entry.term) })) } },
     });
   }
   await writePage(siteUrl, { title: homeTitle, description: homeDescription, url: siteUrl,
-    content: renderArchive(entries, '/chinese/'),
+    content: renderArchive(entries, '/chinese/'), seed: bootstrap(entries.slice(0, 24), { archiveUrl: `/chinese/${archiveFile}` }),
     schema: { '@context': 'https://schema.org', '@type': 'WebSite', name: '中文語境｜Learn Chinese Idioms', url: siteUrl, inLanguage: ['zh-Hant', 'en', 'fr'] },
   });
   await writeFile(path.join(dist, '404.html'), renderPage({ title: '找不到頁面｜中文語境', description: '找不到這個網址，請返回中文語境詞庫。',

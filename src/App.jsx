@@ -1,10 +1,10 @@
-import { matchesQuery, scoreAutocompleteMatch } from './lib/search.js';
-import { useEffect, useMemo, useState } from 'react';
+import { searchEntries } from './lib/search.js';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { loadTeachingDatabase } from './data/teachingDatabase.js';
 import { copy, searchPrompts } from './i18n.js';
 import Header from './components/Header.jsx';
-import Hero from './components/Hero.jsx';
+import Hero, { SearchMethod } from './components/Hero.jsx';
 import CategoryLinks from './components/CategoryLinks.jsx';
 import SearchPanel from './components/SearchPanel.jsx';
 import ExpressionCard from './components/ExpressionCard.jsx';
@@ -14,32 +14,11 @@ import WordPage from './components/WordPage.jsx';
 import useTheme from './hooks/useTheme.js';
 import { trackEvent } from './lib/analytics/umami.js';
 import { getMillisecondsUntilNextTaipeiMidnight, getTaipeiDateKey, selectDailyEntries } from './lib/dailyWord.js';
-import { localeFromQuery, localeQueryValue, siteBase, unslugify } from './lib/routes.js';
+import { localeFromQuery, siteBase, unslugify } from './lib/routes.js';
+import { ArchiveNavigation, archiveSearchParams } from './lib/archiveNavigation.js';
 
 const pageSize = 24;
 const autocompleteLimit = 8;
-function getAutocompleteSuggestions(entries, query) {
-  if (!query.trim()) return [];
-
-  const seen = new Set();
-  return entries
-    .map((entry) => ({ entry, score: scoreAutocompleteMatch(entry, query) }))
-    .filter(({ entry, score }) => {
-      const term = entry.editable.term || entry.term;
-      if (!score || seen.has(term)) return false;
-      seen.add(term);
-      return true;
-    })
-    .sort((left, right) => right.score - left.score || left.entry.editable.term.length - right.entry.editable.term.length)
-    .slice(0, autocompleteLimit)
-    .map(({ entry }) => ({
-      id: entry.id,
-      term: entry.editable.term || entry.term,
-      category: entry.category,
-      emotions: entry.editable.emotions,
-    }));
-}
-
 function getRoute(pathname) {
   const relativePath = pathname.replace(new RegExp(`^${siteBase}/?`), '').replace(/^\/|\/$/g, '');
   const [section, slug] = relativePath.split('/');
@@ -49,27 +28,48 @@ function getRoute(pathname) {
   return { type: 'home' };
 }
 
-function getLocaleFromLocation() {
-  return typeof window === 'undefined' ? 'zh' : localeFromQuery(new URLSearchParams(window.location.search).get('lang'));
+function getNavigationState() {
+  const params = new URLSearchParams(typeof window === 'undefined' ? '' : window.location.search);
+  const page = Number(params.get('p'));
+  return {
+    locale: localeFromQuery(params.get('lang')),
+    query: params.get('q') || '',
+    page: Number.isSafeInteger(page) && page > 0 ? page : 1,
+  };
 }
 
-export default function App({ initialDatabase, initialPathname, initialLocale } = {}) {
-  const [query, setQuery] = useState('');
-  const [locale, setLocale] = useState(() => initialLocale || getLocaleFromLocation());
-  const [currentPage, setCurrentPage] = useState(1);
+function replaceNavigation(state) {
+  const { pathname, hash } = window.location;
+  const params = archiveSearchParams(state);
+  window.history.replaceState(window.history.state, '', pathname + (params ? `?${params}` : '') + hash);
+}
+
+export default function App({ initialDatabase, initialPathname, initialLocale, archiveUrl } = {}) {
+  const [navigation, setNavigation] = useState(() => ({
+    ...getNavigationState(),
+    ...(initialLocale ? { locale: initialLocale } : {}),
+  }));
+  const { query, locale, page: currentPage } = navigation;
+  const restoredResultAnchor = useRef(false);
+  const [loadAttempt, setLoadAttempt] = useState(0);
   const [pathname, setPathname] = useState(() => initialPathname || (typeof window === 'undefined' ? '/chinese/' : window.location.pathname));
   const [dailyWordKey, setDailyWordKey] = useState(() => getTaipeiDateKey());
   const [randomWordsRefreshIndex, setRandomWordsRefreshIndex] = useState(0);
-  const [database, setDatabase] = useState(() => initialDatabase ? { ...initialDatabase, loading: false } : { source: 'Chinese-teaching.txt', total: 0, entries: [], loading: true });
+  const [database, setDatabase] = useState(() => initialDatabase ? { loading: false, ...initialDatabase } : { source: 'Chinese-teaching.txt', total: 0, entries: [], loading: true });
   const { theme, toggleTheme } = useTheme();
   const reduceMotion = useReducedMotion();
   const messages = copy[locale];
   const route = useMemo(() => getRoute(pathname), [pathname]);
   const results = useMemo(
-    () => database.entries.filter((entry) => matchesQuery(entry, query)),
-    [database.entries, query],
+    () => {
+      if (route.type !== 'home') return [];
+      if (database.loading || database.error) return query.trim() ? [] : database.entries;
+      return searchEntries(database.entries, query);
+    },
+    [database.entries, database.error, database.loading, query, route.type],
   );
   const dailyRandomWords = useMemo(() => {
+    if (route.type !== 'home' || database.loading || database.error) return [];
     const seen = new Set();
     const uniqueWords = selectDailyEntries(
       database.entries,
@@ -89,11 +89,13 @@ export default function App({ initialDatabase, initialPathname, initialLocale } 
       return words;
     }, []);
     return uniqueWords.slice(0, 5);
-  }, [database.entries, dailyWordKey, randomWordsRefreshIndex]);
-  const autocompleteSuggestions = useMemo(
-    () => getAutocompleteSuggestions(database.entries, query),
-    [database.entries, query],
-  );
+  }, [database.entries, database.error, database.loading, dailyWordKey, randomWordsRefreshIndex, route.type]);
+  const autocompleteSuggestions = query.trim() ? results.slice(0, autocompleteLimit).map((entry) => ({
+    id: entry.id,
+    term: entry.editable.term,
+    category: entry.category,
+    emotions: entry.editable.emotions,
+  })) : [];
   const totalPages = Math.max(1, Math.ceil(results.length / pageSize));
   const visiblePage = Math.min(currentPage, totalPages);
   const pageResults = results.slice((visiblePage - 1) * pageSize, visiblePage * pageSize);
@@ -120,17 +122,17 @@ export default function App({ initialDatabase, initialPathname, initialLocale } 
   useEffect(() => {
     const handleLocationChange = () => {
       setPathname(window.location.pathname);
-      setLocale(getLocaleFromLocation());
+      setNavigation(getNavigationState());
     };
     window.addEventListener('popstate', handleLocationChange);
     return () => window.removeEventListener('popstate', handleLocationChange);
   }, []);
 
   useEffect(() => {
-    if (initialDatabase) return undefined;
+    if (initialDatabase && !initialDatabase.loading) return undefined;
     let active = true;
 
-    loadTeachingDatabase()
+    loadTeachingDatabase(archiveUrl)
       .then((loadedDatabase) => {
         if (active) {
           setDatabase({
@@ -140,17 +142,17 @@ export default function App({ initialDatabase, initialPathname, initialLocale } 
         }
       })
       .catch(() => {
-        if (active) setDatabase((value) => ({ ...value, loading: false }));
+        if (active) setDatabase((value) => ({ ...value, loading: false, error: true }));
       });
 
     return () => {
       active = false;
     };
-  }, [initialDatabase]);
+  }, [archiveUrl, initialDatabase, loadAttempt]);
 
   useEffect(() => {
     const normalizedQuery = query.trim();
-    if (!normalizedQuery || database.loading) return undefined;
+    if (route.type !== 'home' || !normalizedQuery || database.loading || database.error) return undefined;
 
     const timeoutId = window.setTimeout(() => {
       trackEvent('search_performed', {
@@ -161,7 +163,23 @@ export default function App({ initialDatabase, initialPathname, initialLocale } 
     }, 900);
 
     return () => window.clearTimeout(timeoutId);
-  }, [database.loading, query, results.length]);
+  }, [database.error, database.loading, query, results.length, route.type]);
+
+  useEffect(() => {
+    if (route.type === 'home' && !database.loading && !restoredResultAnchor.current
+      && window.location.hash === '#results-heading') {
+      restoredResultAnchor.current = true;
+      document.getElementById('results-heading')?.scrollIntoView({ block: 'start' });
+    }
+  }, [database.loading, route.type]);
+
+  function showResults() {
+    window.requestAnimationFrame(() => {
+      const heading = document.getElementById('results-heading');
+      heading?.focus({ preventScroll: true });
+      heading?.scrollIntoView({ block: 'start' });
+    });
+  }
 
   function handlePageChange(page) {
     trackEvent('pagination_change', {
@@ -170,15 +188,19 @@ export default function App({ initialDatabase, initialPathname, initialLocale } 
       totalPages,
       query: query.trim() || '(empty)',
     });
-    setCurrentPage(page);
+    updateNavigation({ ...navigation, page });
     window.requestAnimationFrame(() => {
       document.getElementById('results-heading')?.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
     });
   }
 
+  function updateNavigation(next) {
+    replaceNavigation(next);
+    setNavigation(next);
+  }
+
   function handleQueryChange(value) {
-    setQuery(value);
-    setCurrentPage(1);
+    updateNavigation({ ...navigation, query: value, page: 1 });
   }
 
   function handleLocaleChange(nextLocale) {
@@ -186,10 +208,7 @@ export default function App({ initialDatabase, initialPathname, initialLocale } 
       from: locale,
       to: nextLocale,
     });
-    const nextUrl = new URL(window.location.href);
-    nextUrl.searchParams.set('lang', localeQueryValue(nextLocale));
-    window.history.replaceState(null, '', `${nextUrl.pathname}${nextUrl.search}${nextUrl.hash}`);
-    setLocale(nextLocale);
+    updateNavigation({ ...navigation, locale: nextLocale });
   }
 
   function handleThemeToggle() {
@@ -209,6 +228,7 @@ export default function App({ initialDatabase, initialPathname, initialLocale } 
   }
 
   return (
+    <ArchiveNavigation.Provider value={navigation}>
     <div className="min-h-screen bg-canvas text-ink transition-colors duration-500 dark:bg-night dark:text-moon">
       <Header
         locale={locale}
@@ -219,13 +239,12 @@ export default function App({ initialDatabase, initialPathname, initialLocale } 
       />
       <main id="main-content">
         {route.type === 'word' && routedEntry ? (
-          <WordPage entry={routedEntry} entries={database.entries} locale={locale} messages={messages} />
+          <WordPage entry={routedEntry} entries={database.entries} locale={locale} messages={messages} connections={database.connections} />
         ) : route.type === 'emotion' ? (
           <EmotionPage category={route.value} entries={database.entries} messages={messages} />
         ) : (
           <>
             <Hero messages={messages} />
-            <CategoryLinks entries={database.entries} locale={locale} />
 
             <motion.section
               id="explore"
@@ -242,12 +261,14 @@ export default function App({ initialDatabase, initialPathname, initialLocale } 
                 resultCount={database.loading ? null : results.length}
                 suggestions={searchPrompts}
                 autocompleteSuggestions={autocompleteSuggestions}
-                popularWords={dailyRandomWords}
+                popularWords={database.loading || database.error ? [] : dailyRandomWords}
                 onRefreshPopularWords={handleRefreshPopularWords}
                 onQueryChange={handleQueryChange}
+                onShowResults={showResults}
               />
+              {!query.trim() ? <CategoryLinks entries={database.entries} locale={locale} /> : null}
 
-              <div id="results-heading" className="scroll-mt-28 mt-12 flex items-end justify-between border-b border-line pb-5 dark:border-line-dark">
+              <div id="results-heading" tabIndex={-1} className="scroll-mt-28 mt-12 flex items-end justify-between border-b border-line pb-5 dark:border-line-dark">
                 <div>
                   <p className="label">{messages.entries}</p>
                   <h2 className="mt-3 text-2xl font-medium tracking-tight sm:text-3xl">
@@ -280,7 +301,17 @@ export default function App({ initialDatabase, initialPathname, initialLocale } 
                 </p>
               )}
 
-              {!database.loading && results.length > pageSize && (
+              {database.error && (
+                <div className="mt-6" role="status">
+                  <p>{messages.archiveError}</p>
+                  <button type="button" className="underline" onClick={() => {
+                    setDatabase((value) => ({ ...value, loading: true, error: false }));
+                    setLoadAttempt((attempt) => attempt + 1);
+                  }}>{messages.retry}</button>
+                </div>
+              )}
+
+              {!database.loading && !database.error && results.length > pageSize && (
                 <>
                   <p className="mt-9 text-center text-sm tracking-[0.12em] text-muted dark:text-muted-dark">
                     {messages.showing((visiblePage - 1) * pageSize + 1, Math.min(visiblePage * pageSize, results.length), results.length)}
@@ -296,7 +327,7 @@ export default function App({ initialDatabase, initialPathname, initialLocale } 
               )}
 
               <AnimatePresence>
-                {!database.loading && !results.length && (
+                {!database.loading && !database.error && !results.length && (
                   <motion.div
                     className="mt-8 border border-line bg-paper px-7 py-16 text-center dark:border-line-dark dark:bg-panel"
                     initial={{ opacity: 0, y: 8 }}
@@ -310,6 +341,7 @@ export default function App({ initialDatabase, initialPathname, initialLocale } 
                   </motion.div>
                 )}
               </AnimatePresence>
+              <SearchMethod messages={messages} />
             </motion.section>
           </>
         )}
@@ -323,5 +355,6 @@ export default function App({ initialDatabase, initialPathname, initialLocale } 
         </div>
       </footer>
     </div>
+    </ArchiveNavigation.Provider>
   );
 }
