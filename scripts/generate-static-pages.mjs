@@ -3,8 +3,9 @@ import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { packArchiveEntry } from '../src/data/archivePayload.js';
 import { getWordConnections } from '../src/lib/relatedEntries.js';
+import { traditionalSpellings } from '../src/data/traditionalSpellings.js';
 import { createServer } from 'vite';
-import { loadSeoData, siteUrl, homeTitle, homeDescription, wordMetadata, wordUrl, emotionUrl, escapeHtml as e } from './seo-data.mjs';
+import { loadSeoData, siteUrl, siteName, homeTitle, homeDescription, wordMetadata, categoryMetadata, breadcrumbSchema, wordUrl, emotionUrl, escapeHtml as e } from './seo-data.mjs';
 const dist = path.resolve('dist');
 const { entries, emotions, aliases, excluded, legacyTerms } = await loadSeoData();
 const packedArchive = JSON.stringify(entries.map((entry) => packArchiveEntry(entry, true)));
@@ -32,15 +33,18 @@ const server = await createServer({ server: { middlewareMode: true, hmr: false, 
 try {
   const { renderArchive } = await server.ssrLoadModule('/entry-server.jsx');
   function link(url, label) { return `<a href="${e(url)}">${e(label)}</a>`; }
-  function renderPage({ title, description, url, content, schema, seed, pageType = 'canonical', noindex = false }) {
+  function renderPage({ title, description, url, content, schema, breadcrumbs, seed, pageType = 'canonical', noindex = false }) {
     let html = shell.replace(/<title>[^<]*<\/title>/, () => `<title>${e(title)}</title>`);
     for (const name of ['description', 'og:title', 'og:description', 'og:url', 'twitter:title', 'twitter:description']) {
       const value = name.endsWith('title') ? title : name === 'og:url' ? url || siteUrl : description;
       html = html.replace(new RegExp(`(<meta (?:name|property)="${name}" content=")[^"]*(")`), (_, before, after) => before + e(value) + after);
     }
     html = html.replace(/<link rel="canonical"[^>]*>/, () => url ? `<link rel="canonical" href="${e(url)}" />` : '');
-    const json = JSON.stringify(schema).replaceAll('<', '\\u003c');
-    html = html.replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>/, () => schema ? `<script type="application/ld+json">${json}</script>` : '');
+    const structuredData = [schema, breadcrumbs].filter(Boolean).map((value) => {
+      const json = JSON.stringify(value).replaceAll('<', '\\u003c');
+      return `<script type="application/ld+json">${json}</script>`;
+    }).join('\n    ');
+    html = html.replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>/, () => structuredData);
     if (noindex) html = html.replace(/<meta name="robots" content="[^"]*"[^>]*>/, '<meta name="robots" content="noindex,follow">');
     html = html.replace('<html lang="zh-Hant">', `<html lang="zh-Hant" data-page-type="${pageType}">`);
     const data = seed ? JSON.stringify(seed).replaceAll('<', '\\u003c') : '';
@@ -61,8 +65,10 @@ try {
     const options = {
       ...wordMetadata(entry), url, content, seed: wordBootstrap(entry),
       schema: { '@context': 'https://schema.org', '@type': 'DefinedTerm', name: entry.term,
-        alternateName: entry.aliases, description: entry.providedContent.zh.description, url,
-        inDefinedTermSet: { '@type': 'DefinedTermSet', name: '中文語境', url: siteUrl } },
+        alternateName: [...new Set([traditionalSpellings[entry.term], ...entry.aliases].filter(Boolean))],
+        description: entry.providedContent.zh.description, url,
+        inDefinedTermSet: { '@type': 'DefinedTermSet', name: siteName, url: siteUrl } },
+      breadcrumbs: breadcrumbSchema([[siteName, siteUrl], [entry.category, emotionUrl(entry.category)], [entry.term, url]]),
     };
     renderedWords.set(entry.term, options);
     await writePage(url, options);
@@ -89,8 +95,8 @@ try {
   for (const emotion of emotions) {
     const url = emotionUrl(emotion);
     const selected = entries.filter((entry) => entry.category === emotion || entry.editable.emotions.includes(emotion));
-    await writePage(url, { title: `${emotion}成語與中文詞語｜Chinese Vocabulary - 中文語境`,
-      description: `探索 ${selected.length} 個「${emotion}」相關中文詞語、成語、文化解釋及原始使用情境。Chinese vocabulary in context.`, url,
+    await writePage(url, { ...categoryMetadata(emotion, selected.length), url,
+      breadcrumbs: breadcrumbSchema([[siteName, siteUrl], [emotion, url]]),
       content: renderArchive(entries, new URL(url).pathname), seed: bootstrap(selected),
       schema: { '@context': 'https://schema.org', '@type': 'CollectionPage', name: `${emotion}｜中文語境`, url,
         mainEntity: { '@type': 'ItemList', itemListElement: selected.map((entry, index) => ({ '@type': 'ListItem', position: index + 1, name: entry.term, url: wordUrl(entry.term) })) } },
@@ -98,7 +104,7 @@ try {
   }
   await writePage(siteUrl, { title: homeTitle, description: homeDescription, url: siteUrl,
     content: renderArchive(entries, '/chinese/'), seed: bootstrap(entries.slice(0, 24), { archiveUrl: `/chinese/${archiveFile}` }),
-    schema: { '@context': 'https://schema.org', '@type': 'WebSite', name: '中文語境｜Learn Chinese Idioms', url: siteUrl, inLanguage: ['zh-Hant', 'en', 'fr'] },
+    schema: { '@context': 'https://schema.org', '@type': 'WebSite', name: siteName, url: siteUrl, description: homeDescription, inLanguage: 'zh-Hant' },
   });
   await writeFile(path.join(dist, '404.html'), renderPage({ title: '找不到頁面｜中文語境', description: '找不到這個網址，請返回中文語境詞庫。',
     url: null, schema: null, pageType: 'excluded', noindex: true, content: `<main><h1>找不到頁面</h1>${link(siteUrl, '返回中文語境首頁')}</main>` }));

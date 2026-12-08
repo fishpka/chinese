@@ -3,16 +3,21 @@ import { readFile, access, readdir } from 'node:fs/promises';
 import path from 'node:path';
 import vm from 'node:vm';
 import { createServer } from 'vite';
-import { loadSeoData, siteUrl, wordUrl, emotionUrl, escapeHtml } from './seo-data.mjs';
+import { loadSeoData, siteUrl, siteName, wordUrl, emotionUrl, escapeHtml } from './seo-data.mjs';
 import { slugify } from '../src/lib/routes.js';
 import { parseTeachingSource, parseTeachingRecords } from '../src/data/teachingParser.js';
 import { matchesQuery } from '../src/lib/search.js';
 import { variantGroups } from '../src/data/entryPolicy.js';
+import { traditionalSpellings } from '../src/data/traditionalSpellings.js';
 const { entries, emotions, aliases, excluded, legacyTerms } = await loadSeoData();
 const expected = [siteUrl, ...entries.map((entry) => wordUrl(entry.term)), ...emotions.map(emotionUrl)];
 const canonicalUrls = new Set(expected);
 const aliasTargets = new Map(aliases.map(({ term, entry }) => [wordUrl(term), wordUrl(entry.term)]));
 const excludedUrls = new Set(excluded.map(({ term }) => wordUrl(term)));
+const breadcrumbsByCanonical = new Map([
+  ...entries.map((entry) => [wordUrl(entry.term), [[siteName, siteUrl], [entry.category, emotionUrl(entry.category)], [entry.term, wordUrl(entry.term)]]]),
+  ...emotions.map((emotion) => [emotionUrl(emotion), [[siteName, siteUrl], [emotion, emotionUrl(emotion)]]]),
+]);
 const allUrls = new Set([...canonicalUrls, ...aliasTargets.keys(), ...excludedUrls]);
 const sitemap = await readFile('sitemap.xml', 'utf8');
 const unescape = (text) => text.replaceAll('&amp;', '&').replaceAll('&quot;', '"').replaceAll('&#39;', "'").replaceAll('&lt;', '<').replaceAll('&gt;', '>');
@@ -57,11 +62,23 @@ for (const [url, html] of docs) {
     assert.equal(declared, isCanonical ? url : aliasTargets.get(url), `${file}: canonical mismatch`);
     assert(!noindex, `${file}: canonical/alias should be consolidated using canonical, not noindex`);
     assert(/<h2\b/.test(html), `${file}: missing H2`);
-    const schema = JSON.parse(html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
-    assert.equal(schema.url, declared, `${file}: JSON-LD canonical mismatch`);
+    const structuredData = [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)]
+      .map((match) => JSON.parse(match[1]));
+    assert.equal(structuredData[0]?.url, declared, `${file}: JSON-LD canonical mismatch`);
+    const breadcrumbs = breadcrumbsByCanonical.get(declared);
+    if (breadcrumbs) {
+      assert.equal(structuredData[1]?.['@type'], 'BreadcrumbList', `${file}: missing BreadcrumbList`);
+      assert.deepEqual(structuredData[1].itemListElement,
+        breadcrumbs.map(([name, item], index) => ({ '@type': 'ListItem', position: index + 1, name, item })),
+        `${file}: breadcrumb trail mismatch`);
+      assert(html.includes('aria-label="麵包屑導覽"') && html.includes('aria-current="page"'), `${file}: missing visible breadcrumb`);
+    }
+    const title = html.match(/<title>(.*?)<\/title>/)[1];
+    const description = html.match(/<meta name="description" content="([^"]*)"/)[1];
+    assert(html.includes(`property="og:url" content="${escapeHtml(declared)}"`), `${file}: social URL differs from canonical`);
+    assert(html.includes(`property="og:title" content="${title}"`), `${file}: social title mismatch`);
+    assert(html.includes(`property="og:description" content="${description}"`), `${file}: social description mismatch`);
     if (isCanonical) {
-      const title = html.match(/<title>(.*?)<\/title>/)[1];
-      const description = html.match(/<meta name="description" content="([^"]*)"/)[1];
       assert(title && !titles.has(title), `${file}: empty or duplicate title`);
       assert(description && !descriptions.has(description), `${file}: empty or duplicate description`);
       titles.add(title); descriptions.add(description);
@@ -106,6 +123,12 @@ for (const entry of entries) {
   assert(entry.providedContent.zh.description.length > entry.term.length, `${entry.term}: empty teaching content`);
   assert(html.includes(escapeHtml(entry.providedContent.zh.description)), `${entry.term}: original teaching content missing from HTML`);
   for (const alias of entry.aliases) assert(matchesQuery(entry, alias), `${entry.term}: alias search broken: ${alias}`);
+}
+for (const [term, traditional] of Object.entries(traditionalSpellings)) {
+  const html = pages.get(wordUrl(term));
+  assert(html, `Unknown headword in traditional spellings: ${term}`);
+  assert(html.includes(`<title>${escapeHtml(traditional)}的意思`), `${term}: missing traditional spelling from title`);
+  assert(html.includes(`<span lang="zh-Hant">${escapeHtml(traditional)}</span>`), `${term}: spelling must be visible on the word page`);
 }
 for (const group of variantGroups) assert.equal(entries.filter((entry) => group.includes(entry.term)).length, 1, `Variant group not consolidated: ${group}`);
 const rejected = parseTeachingSource('欢迎关注我的Instagram，追蹤人數達標了，謝謝大家的支持與分享。');

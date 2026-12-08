@@ -1,33 +1,32 @@
-import { ArrowLeft, Network, Tags } from 'lucide-react';
+import { Network, Tags } from 'lucide-react';
 import { trackEvent } from '../lib/analytics/umami.js';
 import { useArchiveLinks } from '../lib/archiveNavigation.js';
 import { getWordConnections } from '../lib/relatedEntries.js';
 import { firstMeetingTerms } from '../data/wordComparisons.js';
+import { traditionalSpellings } from '../data/traditionalSpellings.js';
+import ArchiveBreadcrumbs from './ArchiveBreadcrumbs.jsx';
 
 export default function WordPage({ entry, entries, locale, messages, connections }) {
-  const { resultsLink, emotionLink, wordLink } = useArchiveLinks();
+  const { emotionLink, wordLink } = useArchiveLinks();
   const selected = entry.content[locale] || entry.content.zh;
   const example = selected.example || entry.content.zh.example;
   const { related, sameEmotion, compared } = connections || getWordConnections(entry, entries);
   const usage = entry.editable.scenario;
+  const traditional = traditionalSpellings[entry.term];
 
   return (
     <article className="mx-auto max-w-7xl px-5 py-10 sm:px-8 lg:px-12 lg:py-14">
-      <a
-        className="inline-flex items-center gap-2 text-sm text-muted hover:text-ink dark:text-muted-dark dark:hover:text-moon"
-        href={resultsLink()}
-        onClick={() => trackEvent('word_page_back_click', {
-          term: entry.editable.term,
-        })}
-      >
-        <ArrowLeft size={16} />
-        {messages.backToArchive}
-      </a>
+      <ArchiveBreadcrumbs current={entry.term} category={entry.category} messages={messages} />
 
       <section className="mt-8 border-y border-line py-8 dark:border-line-dark lg:grid lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:gap-12">
         <div>
           <p className="label">{messages.wordPageLabel}</p>
           <h1 className="mt-4 text-5xl font-medium tracking-tight sm:text-6xl">{entry.editable.term}</h1>
+          {traditional && (
+            <p className="mt-3 text-sm text-muted dark:text-muted-dark">
+              {messages.traditionalSpelling} <span lang="zh-Hant">{traditional}</span>
+            </p>
+          )}
           <div className="mt-5 flex flex-wrap gap-2">
             {[...new Set([entry.category, ...entry.editable.emotions])].map((emotion) => (
               <a

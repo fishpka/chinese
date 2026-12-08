@@ -241,7 +241,7 @@ export default function App({ initialDatabase, initialPathname, initialLocale, a
         {route.type === 'word' && routedEntry ? (
           <WordPage entry={routedEntry} entries={database.entries} locale={locale} messages={messages} connections={database.connections} />
         ) : route.type === 'emotion' ? (
-          <EmotionPage category={route.value} entries={database.entries} messages={messages} />
+          <EmotionPage category={route.value} entries={database.entries} locale={locale} messages={messages} />
         ) : (
           <>
             <Hero messages={messages} />

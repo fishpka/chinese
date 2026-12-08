@@ -1,6 +1,7 @@
-import { ArrowLeft } from 'lucide-react';
 import { trackEvent } from '../lib/analytics/umami.js';
 import { useArchiveLinks } from '../lib/archiveNavigation.js';
+import { categoryGuides } from '../data/categoryGuides.js';
+import ArchiveBreadcrumbs from './ArchiveBreadcrumbs.jsx';
 
 function uniqueByTerm(entries) {
   const seen = new Set();
@@ -12,8 +13,8 @@ function uniqueByTerm(entries) {
   });
 }
 
-export default function EmotionPage({ category, entries, messages }) {
-  const { resultsLink, emotionLink, wordLink } = useArchiveLinks();
+export default function EmotionPage({ category, entries, locale, messages }) {
+  const { emotionLink, wordLink } = useArchiveLinks();
   const categoryEntries = uniqueByTerm(entries.filter((entry) => (
     entry.category === category || entry.editable.emotions.includes(category)
   )));
@@ -21,22 +22,16 @@ export default function EmotionPage({ category, entries, messages }) {
     .filter((emotion) => emotion !== category)
     .slice(0, 12);
 
+  const guide = locale === 'zh' ? categoryGuides[category] : null;
+
   return (
     <section className="mx-auto max-w-7xl px-5 py-10 sm:px-8 lg:px-12 lg:py-14">
-      <a
-        className="inline-flex items-center gap-2 text-sm text-muted hover:text-ink dark:text-muted-dark dark:hover:text-moon"
-        href={resultsLink()}
-        onClick={() => trackEvent('emotion_page_back_click', {
-          category,
-        })}
-      >
-        <ArrowLeft size={16} />
-        {messages.backToArchive}
-      </a>
+      <ArchiveBreadcrumbs current={category} messages={messages} />
 
       <section className="mt-8 border-y border-line py-8 dark:border-line-dark">
         <p className="label">{messages.emotionPageLabel}</p>
-        <h1 className="mt-4 text-5xl font-medium tracking-tight sm:text-6xl">{category}</h1>
+        <h1 className="mt-4 text-5xl font-medium tracking-tight sm:text-6xl">{guide?.heading || category}</h1>
+        {guide && <p className="mt-4 max-w-2xl leading-7">{guide.description}</p>}
         <p className="mt-4 max-w-2xl text-sm leading-7 text-muted dark:text-muted-dark">
           {messages.emotionPageBody(categoryEntries.length)}
         </p>
