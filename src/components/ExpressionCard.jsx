@@ -15,8 +15,8 @@ export default function ExpressionCard({ entry, locale, messages, index, reduceM
 
   return (
     <motion.article
-      layout
-      className="expression-card group border border-line bg-paper p-6 transition-colors hover:border-ink/40 dark:border-line-dark dark:bg-panel dark:hover:border-moon/35 sm:p-8"
+      data-category={entry.category}
+      className="archive-card archive-card--accent archive-card--interactive p-5 sm:p-7"
       initial={false}
       animate={{ opacity: 1, y: 0 }}
       exit={reduceMotion ? { opacity: 0 } : { opacity: 0, y: -10 }}
@@ -35,6 +35,7 @@ export default function ExpressionCard({ entry, locale, messages, index, reduceM
 
 function ReadCard({ entry, example, locale, messages, reduceMotion }) {
   const { emotionLink, wordLink } = useArchiveLinks();
+  const emotions = entry.editable.emotions.filter((emotion) => emotion !== entry.category);
   return (
     <motion.div
       initial={false}
@@ -43,8 +44,19 @@ function ReadCard({ entry, example, locale, messages, reduceMotion }) {
       transition={{ duration: reduceMotion ? 0 : 0.2 }}
     >
       <div>
-        <div className="flex items-baseline gap-3">
-          <h3 className="text-3xl font-medium tracking-tight sm:text-4xl">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <a
+            className="card-category order-first sm:order-last hover:underline"
+            href={emotionLink(entry.category)}
+            onClick={() => trackEvent('emotion_tag_click', {
+              emotion: entry.category,
+              source: 'word_card',
+              term: entry.editable.term,
+            })}
+          >
+            {categoryNames[locale][entry.category]}
+          </a>
+          <h3 className="basis-full text-3xl font-bold tracking-tight sm:basis-auto sm:text-4xl">
             <a
               className="transition-colors hover:text-accent dark:hover:text-accent-soft"
               href={wordLink(entry.editable.term)}
@@ -56,14 +68,11 @@ function ReadCard({ entry, example, locale, messages, reduceMotion }) {
               {entry.editable.term}
             </a>
           </h3>
-          <span className="text-xs tracking-[0.18em] text-muted dark:text-muted-dark">
-            {categoryNames[locale][entry.category]}
-          </span>
         </div>
       </div>
 
-      <div className="mt-6 flex flex-wrap gap-2">
-        {entry.editable.emotions.map((emotion) => (
+      {emotions.length > 0 && <div className="mt-4 flex flex-wrap gap-2">
+        {emotions.map((emotion) => (
           <a
             key={emotion}
             className="emotion-tag bg-canvas px-3 py-1.5 text-xs text-muted transition-colors hover:text-ink dark:bg-night dark:text-muted-dark dark:hover:text-moon"
@@ -77,7 +86,7 @@ function ReadCard({ entry, example, locale, messages, reduceMotion }) {
             {emotion}
           </a>
         ))}
-      </div>
+      </div>}
 
       <a
         className="mt-5 inline-flex items-center gap-2 text-xs tracking-[0.12em] text-accent transition-colors hover:text-ink dark:text-accent-soft dark:hover:text-moon"
@@ -92,18 +101,30 @@ function ReadCard({ entry, example, locale, messages, reduceMotion }) {
       </a>
 
       <dl className="mt-7 space-y-5 text-sm">
-        <Detail label={messages.english} text={entry.editable.english || messages.fallback} />
-        <Detail label={messages.french} text={entry.editable.french || messages.fallback} />
         <Detail label={messages.scenario} text={entry.editable.scenario || messages.fallback} />
         {example && <Detail label={messages.example} text={example} emphasized />}
       </dl>
+      <div className="mt-5 grid gap-2">
+        {entry.editable.english && (
+          <details className="card-translation">
+            <summary>{messages.english}</summary>
+            <p lang="en">{entry.editable.english}</p>
+          </details>
+        )}
+        {entry.editable.french && (
+          <details className="card-translation">
+            <summary>{messages.french}</summary>
+            <p lang="fr">{entry.editable.french}</p>
+          </details>
+        )}
+      </div>
     </motion.div>
   );
 }
 
 function Detail({ label, text, emphasized = false }) {
   return (
-    <div className="grid gap-2 sm:grid-cols-[5.5rem_1fr]">
+    <div className={emphasized ? 'card-example grid gap-2' : 'grid gap-2 sm:grid-cols-[5.5rem_minmax(0,1fr)]'}>
       <dt className="text-xs tracking-[0.14em] text-muted dark:text-muted-dark">{label}</dt>
       <dd className={`${emphasized ? 'text-ink dark:text-moon' : 'text-muted dark:text-muted-dark'} leading-7`}>
         {text}

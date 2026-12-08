@@ -63,7 +63,7 @@ export default function SearchPanel({
   }
 
   return (
-    <section className="search-panel border-y border-line py-7 dark:border-line-dark sm:py-9" aria-label={messages.searchAria}>
+    <section className="search-panel p-5 sm:p-7" aria-label={messages.searchAria}>
       <div className="grid items-start gap-7 lg:grid-cols-[15rem_1fr]">
         <div>
           <p className="label">{messages.searchLabel}</p>
@@ -75,12 +75,12 @@ export default function SearchPanel({
         <div>
           <label className="sr-only" htmlFor="nuance-search">{messages.searchAria}</label>
           <div className="relative">
-            <div className="search-line group flex items-center gap-4 border-b border-ink pb-4 dark:border-moon">
+            <div className="search-line flex items-center gap-3">
               <Search className="shrink-0 text-muted dark:text-muted-dark" size={20} />
               <input
                 id="nuance-search"
                 ref={inputRef}
-                className="w-full bg-transparent text-xl font-medium outline-none placeholder:text-faint dark:placeholder:text-faint-dark sm:text-2xl"
+                className="min-w-0 w-full bg-transparent text-lg font-medium outline-none placeholder:text-faint dark:placeholder:text-faint-dark sm:text-2xl"
                 type="search"
                 value={query}
                 onBlur={() => { setIsSearchFocused(false); setActiveIndex(-1); }}
@@ -123,7 +123,7 @@ export default function SearchPanel({
             {showAutocomplete && (
               <div
                 id="nuance-search-suggestions"
-                className="absolute left-0 right-0 top-full z-20 mt-3 border border-line bg-paper shadow-lg shadow-ink/5 dark:border-line-dark dark:bg-panel dark:shadow-black/20"
+                className="absolute left-0 right-0 top-full z-20 mt-2 max-h-80 overflow-auto rounded-xl border border-line bg-paper shadow-xl shadow-ink/15 dark:border-line-dark dark:bg-panel dark:shadow-black/50"
                 role="listbox"
               >
                 {autocompleteSuggestions.map((suggestion, index) => (

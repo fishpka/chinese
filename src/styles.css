@@ -5,20 +5,20 @@
 
 @theme {
   --font-sans: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", ui-sans-serif, system-ui, sans-serif;
-  --color-canvas: #f2ead9;
-  --color-paper: #f8f2e5;
-  --color-ink: #312d27;
-  --color-muted: #766d5f;
-  --color-faint: #aba08e;
-  --color-line: #d9cdb8;
-  --color-accent: #8d493b;
-  --color-night: #211e1a;
-  --color-panel: #29251f;
-  --color-moon: #ede4d2;
-  --color-muted-dark: #b5aa97;
-  --color-faint-dark: #716958;
-  --color-line-dark: #463f34;
-  --color-accent-soft: #c37b69;
+  --color-canvas: #f5eee3;
+  --color-paper: #fffbf5;
+  --color-ink: #2d2824;
+  --color-muted: #655b52;
+  --color-faint: #766a5f;
+  --color-line: #dfd2c3;
+  --color-accent: #973e34;
+  --color-night: #201c1b;
+  --color-panel: #2d2725;
+  --color-moon: #f5e9de;
+  --color-muted-dark: #c9b7ab;
+  --color-faint-dark: #ab998f;
+  --color-line-dark: #554741;
+  --color-accent-soft: #eea291;
 }
 
 @layer base {
@@ -38,17 +38,16 @@
     margin: 0;
     background-color: var(--color-canvas);
     background-image:
-      radial-gradient(circle at 14% 4%, rgba(141, 73, 59, 0.045), transparent 28rem),
-      radial-gradient(rgba(49, 45, 39, 0.035) 0.65px, transparent 0.65px);
-    background-size: auto, 5px 5px;
+      radial-gradient(ellipse at 12% 2%, #b3574820, transparent 38rem),
+      radial-gradient(ellipse at 94% 10%, #48766a17, transparent 32rem);
     color: var(--color-ink);
   }
 
   .dark body {
     background-color: var(--color-night);
     background-image:
-      radial-gradient(circle at 14% 4%, rgba(195, 123, 105, 0.06), transparent 29rem),
-      radial-gradient(rgba(237, 228, 210, 0.025) 0.65px, transparent 0.65px);
+      radial-gradient(ellipse at 12% 2%, #ae534628, transparent 38rem),
+      radial-gradient(ellipse at 94% 10%, #48766a22, transparent 32rem);
   }
 
   button {
@@ -77,12 +76,7 @@
   }
 
   .site-header {
-    background-image: linear-gradient(to bottom, rgba(242, 234, 217, 0.96), rgba(242, 234, 217, 0.88));
-    box-shadow: 0 1px 0 rgba(49, 45, 39, 0.02);
-  }
-
-  .dark .site-header {
-    background-image: linear-gradient(to bottom, rgba(33, 30, 26, 0.97), rgba(33, 30, 26, 0.89));
+    box-shadow: 0 3px 16px #3727200d;
   }
 
   .seal-mark {
@@ -121,100 +115,119 @@
     transform-origin: left;
   }
 
-  .hero-section {
-    position: relative;
-  }
-
-  .hero-section::before {
-    position: absolute;
-    top: 4.25rem;
-    left: 1.25rem;
-    width: 3rem;
-    height: 1px;
-    content: "";
-    background: var(--color-accent);
-    transform: translateY(-1.5rem);
-  }
-
-  .verse-mark {
-    display: flex;
-    align-items: start;
-    gap: 1rem;
-    margin-bottom: 2.6rem;
-  }
-
-  .verse-mark span {
-    display: grid;
-    place-items: center;
-    width: 2.1rem;
-    height: 2.1rem;
-    border: 1px solid var(--color-accent);
-    color: var(--color-accent);
-    font-size: 0.95rem;
-  }
-
-  .verse-mark p {
-    margin: 0;
-    color: var(--color-muted);
-    font-size: 0.82rem;
-    letter-spacing: 0.42em;
-    line-height: 2rem;
-    writing-mode: vertical-rl;
-  }
-
-  .dark .verse-mark p {
-    color: var(--color-muted-dark);
-  }
-
+  .archive-card,
   .search-panel {
-    background: rgba(248, 242, 229, 0.28);
+    --card-accent: var(--color-accent);
+    --card-wash: color-mix(in srgb, var(--card-accent) 9%, var(--color-paper));
+    --card-shadow: 0 3px 6px #3c24120a, 0 13px 26px -12px #4d2f233d;
+    min-width: 0;
+    border: 1px solid var(--color-line);
+    border-radius: 1rem;
+    background-color: var(--color-paper);
+    box-shadow: var(--card-shadow);
+    overflow-wrap: anywhere;
   }
 
-  .dark .search-panel {
-    background: rgba(41, 37, 31, 0.24);
+  .archive-card[data-category="典故"] {
+    --card-accent: #875523;
+  }
+
+  .archive-card[data-category="文化詞彙"] {
+    --card-accent: #326657;
+  }
+
+  .dark :is(.archive-card, .search-panel) {
+    --card-accent: var(--color-accent-soft);
+    --card-wash: color-mix(in srgb, var(--card-accent) 12%, var(--color-panel));
+    --card-shadow: 0 3px 7px #08060566, 0 16px 27px -12px #080605a6;
+    border-color: var(--color-line-dark);
+    background-color: var(--color-panel);
+  }
+
+  .dark .archive-card[data-category="典故"] {
+    --card-accent: #e4bd82;
+  }
+
+  .dark .archive-card[data-category="文化詞彙"] {
+    --card-accent: #9ecab9;
+  }
+
+  .archive-card--accent {
+    border-block-start: 4px solid var(--card-accent);
+    background-image: linear-gradient(135deg, var(--card-wash), transparent 15rem);
+  }
+
+  .dark .archive-card--accent {
+    border-block-start-color: var(--card-accent);
+  }
+
+  .archive-card--interactive {
+    transition: box-shadow 180ms ease, border-color 180ms ease;
+  }
+
+  .archive-card--interactive:is(:hover, :focus-within, :focus-visible) {
+    border-inline-color: var(--card-accent);
+    box-shadow: 0 8px 28px -9px color-mix(in srgb, var(--card-accent) 38%, transparent);
+  }
+
+  .card-category {
+    display: inline-block;
+    padding: 0.3rem 0.65rem;
+    border: 1px solid color-mix(in srgb, var(--card-accent) 23%, transparent);
+    border-radius: 0.3rem;
+    background-color: var(--card-wash);
+    color: var(--card-accent);
+    font-size: 0.75rem;
+    font-weight: 700;
+    line-height: 1.2;
+  }
+
+  .card-example {
+    padding: 0.85rem 1rem;
+    border-inline-start: 3px solid var(--card-accent);
+    border-radius: 0 0.5rem 0.5rem 0;
+    background-color: var(--card-wash);
+  }
+
+  .card-translation {
+    border-block-start: 1px solid var(--color-line);
+    font-size: 0.875rem;
+  }
+
+  .dark .card-translation {
+    border-color: var(--color-line-dark);
+  }
+
+  .card-translation summary {
+    padding: 0.6rem 0;
+    color: var(--card-accent);
+    cursor: pointer;
+  }
+
+  .card-translation p {
+    padding-block-end: 0.6rem;
+    line-height: 1.75;
   }
 
   .search-line {
-    border-bottom-color: var(--color-accent);
+    padding: 0.85rem 1rem;
+    border: 1px solid var(--color-line);
+    border-radius: 0.65rem;
+    background: var(--color-paper);
+  }
+
+  .dark .search-line {
+    border-color: var(--color-line-dark);
+    background: var(--color-night);
+  }
+
+  .search-line:focus-within {
+    border-color: var(--card-accent);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--card-accent) 18%, transparent);
   }
 
   .emotion-chip {
     border-radius: 999px;
-  }
-
-  .expression-card {
-    position: relative;
-    background-image:
-      linear-gradient(rgba(248, 242, 229, 0.84), rgba(248, 242, 229, 0.84)),
-      repeating-linear-gradient(to bottom, transparent 0, transparent 2.15rem, rgba(49, 45, 39, 0.025) 2.15rem, rgba(49, 45, 39, 0.025) calc(2.15rem + 1px));
-    box-shadow: 0 1px 2px rgba(49, 45, 39, 0.035);
-  }
-
-  .expression-card:focus-within {
-    box-shadow: 0 8px 28px rgba(49, 45, 39, 0.045);
-  }
-
-  .dark .expression-card {
-    background-image:
-      linear-gradient(rgba(41, 37, 31, 0.9), rgba(41, 37, 31, 0.9)),
-      repeating-linear-gradient(to bottom, transparent 0, transparent 2.15rem, rgba(237, 228, 210, 0.025) 2.15rem, rgba(237, 228, 210, 0.025) calc(2.15rem + 1px));
-  }
-
-  .card-seal {
-    display: grid;
-    flex-shrink: 0;
-    place-items: center;
-    width: 1.8rem;
-    height: 1.8rem;
-    margin-top: 0.35rem;
-    border: 1px solid color-mix(in srgb, var(--color-accent) 66%, transparent);
-    color: var(--color-accent);
-    font-size: 0.73rem;
-  }
-
-  .dark .card-seal {
-    border-color: color-mix(in srgb, var(--color-accent-soft) 68%, transparent);
-    color: var(--color-accent-soft);
   }
 
   .emotion-tag {
@@ -337,23 +350,6 @@
     margin: 0;
     appearance: none;
   }
-}
-
-@media (min-width: 1024px) {
-  .hero-section::before {
-    left: 3rem;
-  }
-}
-
-@media (max-width: 1023px) {
-  .verse-mark {
-    margin-bottom: 1.6rem;
-  }
-
-  .verse-mark p {
-    writing-mode: horizontal-tb;
-  }
-
 }
 
 @media (max-width: 520px) {

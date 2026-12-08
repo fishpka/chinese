@@ -229,7 +229,7 @@ export default function App({ initialDatabase, initialPathname, initialLocale, a
 
   return (
     <ArchiveNavigation.Provider value={navigation}>
-    <div className="min-h-screen bg-canvas text-ink transition-colors duration-500 dark:bg-night dark:text-moon">
+    <div className="min-h-screen text-ink dark:text-moon">
       <Header
         locale={locale}
         messages={messages}
@@ -280,8 +280,8 @@ export default function App({ initialDatabase, initialPathname, initialLocale, a
                 </span>
               </div>
 
-              <motion.div layout className="mt-8 grid gap-5 lg:grid-cols-2">
-                <AnimatePresence mode="popLayout">
+              <div className={`mt-8 grid gap-5 ${pageResults.length === 1 ? 'max-w-3xl' : 'lg:grid-cols-2'}`}>
+                <AnimatePresence>
                   {pageResults.map((entry, index) => (
                     <ExpressionCard
                       key={entry.id}
@@ -293,7 +293,7 @@ export default function App({ initialDatabase, initialPathname, initialLocale, a
                     />
                   ))}
                 </AnimatePresence>
-              </motion.div>
+              </div>
 
               {database.loading && (
                 <p className="mt-12 text-center text-sm tracking-[0.2em] text-muted dark:text-muted-dark">

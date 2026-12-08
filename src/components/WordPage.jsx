@@ -18,7 +18,7 @@ export default function WordPage({ entry, entries, locale, messages, connections
     <article className="mx-auto max-w-7xl px-5 py-10 sm:px-8 lg:px-12 lg:py-14">
       <ArchiveBreadcrumbs current={entry.term} category={entry.category} messages={messages} />
 
-      <section className="mt-8 border-y border-line py-8 dark:border-line-dark lg:grid lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:gap-12">
+      <section data-category={entry.category} className="archive-card archive-card--accent mt-8 p-6 sm:p-8 lg:grid lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:gap-12">
         <div>
           <p className="label">{messages.wordPageLabel}</p>
           <h1 className="mt-4 text-5xl font-medium tracking-tight sm:text-6xl">{entry.editable.term}</h1>
@@ -58,7 +58,7 @@ export default function WordPage({ entry, entries, locale, messages, connections
           <h2 id="word-comparison-heading" className="text-xl font-medium">{messages.compareUsage}</h2>
           <dl className="mt-4 grid gap-3 sm:grid-cols-3">
             {compared.map(({ term }) => (
-              <div key={term} className="border border-line bg-paper p-4 dark:border-line-dark dark:bg-panel">
+              <div key={term} className={`archive-card p-4 ${term === entry.term ? 'archive-card--accent' : ''}`} data-category={entry.category}>
                 <dt className="font-medium" lang="zh">
                   {term === entry.term ? term : <a className="underline" href={wordLink(term)}>{term}</a>}
                 </dt>
@@ -80,7 +80,7 @@ export default function WordPage({ entry, entries, locale, messages, connections
 
 function Detail({ label, text, emphasized = false }) {
   return (
-    <div className="grid gap-2 sm:grid-cols-[6rem_1fr]">
+    <div className={emphasized ? 'card-example grid gap-2' : 'grid gap-2 sm:grid-cols-[6rem_minmax(0,1fr)]'}>
       <h2 className="label">{label}</h2>
       <p className={emphasized ? 'text-ink dark:text-moon' : 'text-muted dark:text-muted-dark'}>{text}</p>
     </div>
@@ -90,7 +90,7 @@ function Detail({ label, text, emphasized = false }) {
 function LinkSection({ icon, title, entries, source, messages }) {
   const { wordLink } = useArchiveLinks();
   return (
-    <section className="border border-line bg-paper p-5 dark:border-line-dark dark:bg-panel">
+    <section className="archive-card p-5">
       <h2 className="flex items-center gap-2 text-base font-medium">
         {icon}
         {title}

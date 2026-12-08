@@ -28,7 +28,7 @@ export default function EmotionPage({ category, entries, locale, messages }) {
     <section className="mx-auto max-w-7xl px-5 py-10 sm:px-8 lg:px-12 lg:py-14">
       <ArchiveBreadcrumbs current={category} messages={messages} />
 
-      <section className="mt-8 border-y border-line py-8 dark:border-line-dark">
+      <section className="archive-card archive-card--accent mt-8 p-6 sm:p-8" data-category={category}>
         <p className="label">{messages.emotionPageLabel}</p>
         <h1 className="mt-4 text-5xl font-medium tracking-tight sm:text-6xl">{guide?.heading || category}</h1>
         {guide && <p className="mt-4 max-w-2xl leading-7">{guide.description}</p>}
@@ -59,7 +59,8 @@ export default function EmotionPage({ category, entries, locale, messages }) {
         {categoryEntries.map((entry) => (
           <a
             key={entry.id}
-            className="border border-line bg-paper p-5 transition-colors hover:border-accent dark:border-line-dark dark:bg-panel dark:hover:border-accent-soft"
+            className="archive-card archive-card--accent archive-card--interactive p-5"
+            data-category={entry.category}
             href={wordLink(entry.editable.term)}
             onClick={() => trackEvent('emotion_word_click', {
               term: entry.editable.term,
