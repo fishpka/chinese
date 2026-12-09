@@ -2,6 +2,7 @@ import { trackEvent } from '../lib/analytics/umami.js';
 import { useArchiveLinks } from '../lib/archiveNavigation.js';
 import { categoryGuides } from '../data/categoryGuides.js';
 import ArchiveBreadcrumbs from './ArchiveBreadcrumbs.jsx';
+import PronunciationButton from './PronunciationButton.jsx';
 
 function uniqueByTerm(entries) {
   const seen = new Set();
@@ -57,28 +58,32 @@ export default function EmotionPage({ category, entries, locale, messages }) {
         <h2 id="category-words-heading" className="mb-5 text-xl font-medium">{category} — {messages.relatedWords}</h2>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {categoryEntries.map((entry) => (
-          <a
-            key={entry.id}
-            className="archive-card archive-card--accent archive-card--interactive p-5"
-            data-category={entry.category}
-            href={wordLink(entry.editable.term)}
-            onClick={() => trackEvent('emotion_word_click', {
-              term: entry.editable.term,
-              category,
-            })}
-          >
-            <span className="block text-xl font-medium text-ink dark:text-moon">{entry.editable.term}</span>
-            <span className="mt-3 block text-sm leading-7 text-muted dark:text-muted-dark">
-              {entry.editable.scenario}
-            </span>
-            <span className="mt-4 flex flex-wrap gap-2">
-              {entry.editable.emotions.slice(0, 3).map((emotion) => (
-                <span key={emotion} className="emotion-tag bg-canvas px-3 py-1.5 text-xs text-muted dark:bg-night dark:text-muted-dark">
-                  {emotion}
-                </span>
-              ))}
-            </span>
-          </a>
+          <article key={entry.id} className="archive-card archive-card--accent archive-card--interactive relative p-5" data-category={entry.category}>
+            <a className="block before:absolute before:inset-0 before:content-['']"
+              href={wordLink(entry.editable.term)}
+              onClick={() => trackEvent('emotion_word_click', {
+                term: entry.editable.term,
+                category,
+              })}
+            >
+              <span className="block text-xl font-medium text-ink dark:text-moon">{entry.editable.term}</span>
+              <span className="mt-3 block text-sm leading-7 text-muted dark:text-muted-dark">
+                {entry.editable.scenario}
+              </span>
+              <span className="mt-4 flex flex-wrap gap-2">
+                {entry.editable.emotions.slice(0, 3).map((emotion) => (
+                  <span key={emotion} className="emotion-tag bg-canvas px-3 py-1.5 text-xs text-muted dark:bg-night dark:text-muted-dark">
+                    {emotion}
+                  </span>
+                ))}
+              </span>
+            </a>
+            {entry.category === '成語' && (
+              <div className="relative mt-3 inline-block">
+                <PronunciationButton entry={entry} messages={messages} />
+              </div>
+            )}
+          </article>
         ))}
         </div>
       </section>

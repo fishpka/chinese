@@ -5,6 +5,7 @@ import { getWordConnections } from '../lib/relatedEntries.js';
 import { firstMeetingTerms } from '../data/wordComparisons.js';
 import { traditionalSpellings } from '../data/traditionalSpellings.js';
 import ArchiveBreadcrumbs from './ArchiveBreadcrumbs.jsx';
+import PronunciationButton from './PronunciationButton.jsx';
 
 export default function WordPage({ entry, entries, locale, messages, connections }) {
   const { emotionLink, wordLink } = useArchiveLinks();
@@ -21,7 +22,10 @@ export default function WordPage({ entry, entries, locale, messages, connections
       <section data-category={entry.category} className="archive-card archive-card--accent mt-8 p-6 sm:p-8 lg:grid lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:gap-12">
         <div>
           <p className="label">{messages.wordPageLabel}</p>
-          <h1 className="mt-4 text-5xl font-medium tracking-tight sm:text-6xl">{entry.editable.term}</h1>
+          <div className="mt-4 flex flex-wrap items-center gap-4">
+            <h1 className="text-5xl font-medium tracking-tight sm:text-6xl">{entry.editable.term}</h1>
+            <PronunciationButton key={entry.id} entry={entry} messages={messages} />
+          </div>
           {traditional && (
             <p className="mt-3 text-sm text-muted dark:text-muted-dark">
               {messages.traditionalSpelling} <span lang="zh-Hant">{traditional}</span>
@@ -57,12 +61,15 @@ export default function WordPage({ entry, entries, locale, messages, connections
         <section className="mt-10" aria-labelledby="word-comparison-heading">
           <h2 id="word-comparison-heading" className="text-xl font-medium">{messages.compareUsage}</h2>
           <dl className="mt-4 grid gap-3 sm:grid-cols-3">
-            {compared.map(({ term }) => (
-              <div key={term} className={`archive-card p-4 ${term === entry.term ? 'archive-card--accent' : ''}`} data-category={entry.category}>
+            {compared.map((comparison) => (
+              <div key={comparison.term} className={`archive-card p-4 ${comparison.term === entry.term ? 'archive-card--accent' : ''}`} data-category={entry.category}>
                 <dt className="font-medium" lang="zh">
-                  {term === entry.term ? term : <a className="underline" href={wordLink(term)}>{term}</a>}
+                  {comparison.term === entry.term ? comparison.term : <a className="underline" href={wordLink(comparison.term)}>{comparison.term}</a>}
                 </dt>
-                <dd className="mt-2 text-sm leading-7 text-muted dark:text-muted-dark">{firstMeetingTerms[term][locale]}</dd>
+                <dd className="mt-2 text-sm leading-7 text-muted dark:text-muted-dark">{firstMeetingTerms[comparison.term][locale]}</dd>
+                {comparison.category === '成語' && (
+                  <dd className="mt-3"><PronunciationButton entry={comparison} messages={messages} /></dd>
+                )}
               </div>
             ))}
           </dl>
@@ -97,18 +104,22 @@ function LinkSection({ icon, title, entries, source, messages }) {
       </h2>
       <div className="mt-5 grid gap-2">
         {entries.length ? entries.map((entry) => (
-          <a
-            key={entry.id}
-            className="group border border-line bg-canvas px-4 py-3 transition-colors hover:border-accent dark:border-line-dark dark:bg-night dark:hover:border-accent-soft"
-            href={wordLink(entry.editable.term)}
-            onClick={() => trackEvent('word_recommendation_click', {
-              term: entry.editable.term,
-              source,
-            })}
-          >
-            <span className="block text-sm font-medium text-ink dark:text-moon">{entry.editable.term}</span>
-            <span className="mt-1 block text-xs text-muted dark:text-muted-dark">{entry.editable.emotions.join('、')}</span>
-          </a>
+          <div key={entry.id} className="relative flex flex-wrap items-center justify-between gap-2 border border-line bg-canvas px-4 py-3 transition-colors hover:border-accent dark:border-line-dark dark:bg-night dark:hover:border-accent-soft">
+            <a
+              className="before:absolute before:inset-0 before:content-['']"
+              href={wordLink(entry.editable.term)}
+              onClick={() => trackEvent('word_recommendation_click', {
+                term: entry.editable.term,
+                source,
+              })}
+            >
+              <span className="block text-sm font-medium text-ink dark:text-moon">{entry.editable.term}</span>
+              <span className="mt-1 block text-xs text-muted dark:text-muted-dark">{entry.editable.emotions.join('、')}</span>
+            </a>
+            {entry.category === '成語' && (
+              <div className="relative"><PronunciationButton entry={entry} messages={messages} /></div>
+            )}
+          </div>
         )) : (
           <p className="text-sm leading-7 text-muted dark:text-muted-dark">{messages.noRelatedWords}</p>
         )}

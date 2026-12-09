@@ -2,6 +2,7 @@ import { motion } from 'framer-motion';
 import { ExternalLink } from 'lucide-react';
 import { trackEvent } from '../lib/analytics/umami.js';
 import { useArchiveLinks } from '../lib/archiveNavigation.js';
+import PronunciationButton from './PronunciationButton.jsx';
 
 const categoryNames = {
   zh: { 成語: '成語', 典故: '典故', 文化詞彙: '文化詞彙' },
@@ -56,18 +57,21 @@ function ReadCard({ entry, example, locale, messages, reduceMotion }) {
           >
             {categoryNames[locale][entry.category]}
           </a>
-          <h3 className="basis-full text-3xl font-bold tracking-tight sm:basis-auto sm:text-4xl">
-            <a
-              className="transition-colors hover:text-accent dark:hover:text-accent-soft"
-              href={wordLink(entry.editable.term)}
-              onClick={() => trackEvent('word_card_title_click', {
-                term: entry.editable.term,
-                category: entry.category,
-              })}
-            >
-              {entry.editable.term}
-            </a>
-          </h3>
+          <div className="flex basis-full flex-wrap items-center gap-3 sm:basis-auto">
+            <h3 className="text-3xl font-bold tracking-tight sm:text-4xl">
+              <a
+                className="transition-colors hover:text-accent dark:hover:text-accent-soft"
+                href={wordLink(entry.editable.term)}
+                onClick={() => trackEvent('word_card_title_click', {
+                  term: entry.editable.term,
+                  category: entry.category,
+                })}
+              >
+                {entry.editable.term}
+              </a>
+            </h3>
+            <PronunciationButton key={entry.id} entry={entry} messages={messages} />
+          </div>
         </div>
       </div>
 
