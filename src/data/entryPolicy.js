@@ -1,6 +1,7 @@
 // Reviewed against Chinese-teaching.txt. These labels are not new translations.
 export const correctedTerms = {
   蛰: '惊蛰', 非常道: '道可道，非常道',
+  史记: '鸿门宴', 在水一方: '蒹葭',
   按图索骥原: '按图索骥', 自以为: '自以为是', 怕引来河东狮吼: '河东狮吼',
   射一箭而中两雕: '一箭双雕', 最终只能徒劳无功: '螳臂挡车',
   共同面对未来的一切挑战: '永结同心', 上知府龙王图书: '欢欣鼓舞',

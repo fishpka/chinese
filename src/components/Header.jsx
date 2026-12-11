@@ -1,4 +1,3 @@
-import { motion } from 'framer-motion';
 import { locales } from '../i18n.js';
 import { trackEvent } from '../lib/analytics/umami.js';
 import { useArchiveLinks } from '../lib/archiveNavigation.js';
@@ -7,11 +6,8 @@ import ThemeToggle from './ThemeToggle.jsx';
 export default function Header({ locale, messages, theme, onLocaleChange, onThemeToggle }) {
   const { homeLink } = useArchiveLinks();
   return (
-    <motion.header
+    <header
       className="site-header sticky top-0 z-30 border-b border-line bg-canvas/90 backdrop-blur-xl dark:border-line-dark dark:bg-night/88"
-      initial={false}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
     >
       <div className="mx-auto flex h-17 max-w-7xl items-center justify-between px-5 sm:px-8 lg:px-12">
         <a
@@ -58,6 +54,7 @@ export default function Header({ locale, messages, theme, onLocaleChange, onThem
                     ? 'bg-ink text-canvas dark:bg-moon dark:text-night'
                     : 'text-muted hover:text-ink dark:text-muted-dark dark:hover:text-moon'
                 }`}
+                aria-pressed={locale === option.id}
                 onClick={() => onLocaleChange(option.id)}
               >
                 {option.label}
@@ -75,12 +72,13 @@ export default function Header({ locale, messages, theme, onLocaleChange, onThem
             className={`px-4 py-1.5 text-xs ${
               locale === option.id ? 'text-accent dark:text-accent-soft' : 'text-muted dark:text-muted-dark'
             }`}
+            aria-pressed={locale === option.id}
             onClick={() => onLocaleChange(option.id)}
           >
             {option.label}
           </button>
         ))}
       </div>
-    </motion.header>
+    </header>
   );
 }

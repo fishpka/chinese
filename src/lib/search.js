@@ -6,12 +6,13 @@ const searchCharacterMap = {
   憐: '怜', 風: '风', 驚: '惊', 嘆: '叹', 聲: '声', 樂: '乐', 愛: '爱',
 };
 
+const searchCharacterPattern = new RegExp(Object.keys(searchCharacterMap).join('|'), 'gu');
 const hanOnly = /^\p{Script=Han}+$/u;
 const indexedEntries = new WeakMap();
 
 export function normalizeSearchText(value) {
   return value.normalize('NFKD').toLowerCase().replace(/\p{Mark}/gu, '')
-    .replace(/./gu, (character) => searchCharacterMap[character] || character)
+    .replace(searchCharacterPattern, (character) => searchCharacterMap[character])
     .replace(/[^\p{Letter}\p{Number}]+/gu, ' ')
     .replace(/(\p{Script=Han}) +(?=\p{Script=Han})/gu, '$1')
     .replace(/(\p{Script=Han})(?=[\p{Script=Latin}\p{Number}])/gu, '$1 ')
@@ -26,7 +27,6 @@ function indexEntry(entry) {
       aliases: (entry.aliases || []).map(normalizeSearchText),
       emotions: entry.editable.emotions.map(normalizeSearchText),
       category: normalizeSearchText(entry.category),
-      body: normalizeSearchText(entry.searchableText),
     });
   }
   return indexedEntries.get(entry);
@@ -38,13 +38,15 @@ function includesPhrase(text, phrase) {
 }
 
 function scoreEntry(entry, needle) {
-  const { term, aliases, emotions, category, body } = indexEntry(entry);
+  const index = indexEntry(entry);
+  const { term, aliases, emotions, category } = index;
   if (term === needle || aliases.includes(needle)) return 120;
   if (hanOnly.test(needle) && [term, ...aliases].some((name) => name.startsWith(needle))) return 100;
   if ([term, ...aliases].some((name) => includesPhrase(name, needle))) return 90;
   if (emotions.some((emotion) => includesPhrase(emotion, needle))) return 78;
   if (includesPhrase(category, needle)) return 70;
-  return includesPhrase(body, needle) ? 42 : 0;
+  index.body ??= normalizeSearchText(entry.searchableText);
+  return includesPhrase(index.body, needle) ? 42 : 0;
 }
 
 export function matchesQuery(entry, query) {

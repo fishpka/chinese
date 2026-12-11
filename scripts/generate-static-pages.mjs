@@ -3,6 +3,7 @@ import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { packArchiveEntry } from '../src/data/archivePayload.js';
 import { getWordConnections } from '../src/lib/relatedEntries.js';
+import { variantGroups } from '../src/data/entryPolicy.js';
 import { traditionalSpellings } from '../src/data/traditionalSpellings.js';
 import { createServer } from 'vite';
 import { loadSeoData, siteUrl, siteName, homeTitle, homeDescription, wordMetadata, categoryMetadata, breadcrumbSchema, wordUrl, emotionUrl, escapeHtml as e } from './seo-data.mjs';
@@ -21,7 +22,7 @@ function wordBootstrap(entry) {
   const connections = Object.fromEntries(
     Object.entries(getWordConnections(entry, entries)).map(([key, items]) => [
       key,
-      items.map(({ id, term, editable: { emotions } }) => ({ id, term, editable: { term, emotions } })),
+      items.map(({ id, term, category, editable: { emotions } }) => ({ id, term, category, editable: { term, emotions } })),
     ]),
   );
   return bootstrap([entry], { connections });
@@ -62,12 +63,15 @@ try {
   for (const entry of entries) {
     const url = wordUrl(entry.term);
     const content = renderArchive(entries, new URL(url).pathname);
+    const variants = variantGroups.find(([canonical]) => canonical === entry.term)?.slice(1) || [];
+    const alternateNames = [...new Set([traditionalSpellings[entry.term], ...variants].filter(Boolean))];
     const options = {
       ...wordMetadata(entry), url, content, seed: wordBootstrap(entry),
       schema: { '@context': 'https://schema.org', '@type': 'DefinedTerm', name: entry.term,
-        alternateName: [...new Set([traditionalSpellings[entry.term], ...entry.aliases].filter(Boolean))],
+        '@id': `${url}#term`,
+        ...(alternateNames.length ? { alternateName: alternateNames } : {}),
         description: entry.providedContent.zh.description, url,
-        inDefinedTermSet: { '@type': 'DefinedTermSet', name: siteName, url: siteUrl } },
+        inDefinedTermSet: { '@type': 'DefinedTermSet', '@id': `${siteUrl}#glossary`, name: siteName, url: siteUrl } },
       breadcrumbs: breadcrumbSchema([[siteName, siteUrl], [entry.category, emotionUrl(entry.category)], [entry.term, url]]),
     };
     renderedWords.set(entry.term, options);
@@ -95,11 +99,12 @@ try {
   for (const emotion of emotions) {
     const url = emotionUrl(emotion);
     const selected = entries.filter((entry) => entry.category === emotion || entry.editable.emotions.includes(emotion));
-    await writePage(url, { ...categoryMetadata(emotion, selected.length), url,
+    const metadata = categoryMetadata(emotion, selected.length);
+    await writePage(url, { ...metadata, url,
       breadcrumbs: breadcrumbSchema([[siteName, siteUrl], [emotion, url]]),
       content: renderArchive(entries, new URL(url).pathname), seed: bootstrap(selected),
-      schema: { '@context': 'https://schema.org', '@type': 'CollectionPage', name: `${emotion}｜中文語境`, url,
-        mainEntity: { '@type': 'ItemList', itemListElement: selected.map((entry, index) => ({ '@type': 'ListItem', position: index + 1, name: entry.term, url: wordUrl(entry.term) })) } },
+      schema: { '@context': 'https://schema.org', '@type': 'CollectionPage', name: metadata.title, description: metadata.description, url, inLanguage: 'zh-Hant',
+        mainEntity: { '@type': 'ItemList', numberOfItems: selected.length, itemListElement: selected.map((entry, index) => ({ '@type': 'ListItem', position: index + 1, name: entry.term, url: wordUrl(entry.term) })) } },
     });
   }
   await writePage(siteUrl, { title: homeTitle, description: homeDescription, url: siteUrl,

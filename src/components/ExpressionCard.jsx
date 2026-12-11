@@ -1,4 +1,3 @@
-import { motion } from 'framer-motion';
 import { ExternalLink } from 'lucide-react';
 import { trackEvent } from '../lib/analytics/umami.js';
 import { useArchiveLinks } from '../lib/archiveNavigation.js';
@@ -10,40 +9,30 @@ const categoryNames = {
   fr: { 成語: 'Expression', 典故: 'Allusion', 文化詞彙: 'Terme culturel' },
 };
 
-export default function ExpressionCard({ entry, locale, messages, index, reduceMotion }) {
+export default function ExpressionCard({ entry, locale, messages }) {
   const selected = entry.content[locale];
   const example = selected.example || entry.content.zh.example;
 
   return (
-    <motion.article
+    <article
       data-category={entry.category}
       className="archive-card archive-card--accent archive-card--interactive p-5 sm:p-7"
-      initial={false}
-      animate={{ opacity: 1, y: 0 }}
-      exit={reduceMotion ? { opacity: 0 } : { opacity: 0, y: -10 }}
-      transition={{ duration: reduceMotion ? 0 : 0.38, delay: reduceMotion ? 0 : index * 0.035, ease: [0.16, 1, 0.3, 1] }}
     >
       <ReadCard
         entry={entry}
         example={example}
         locale={locale}
         messages={messages}
-        reduceMotion={reduceMotion}
       />
-    </motion.article>
+    </article>
   );
 }
 
-function ReadCard({ entry, example, locale, messages, reduceMotion }) {
+function ReadCard({ entry, example, locale, messages }) {
   const { emotionLink, wordLink } = useArchiveLinks();
   const emotions = entry.editable.emotions.filter((emotion) => emotion !== entry.category);
   return (
-    <motion.div
-      initial={false}
-      animate={{ opacity: 1 }}
-      exit={reduceMotion ? undefined : { opacity: 0 }}
-      transition={{ duration: reduceMotion ? 0 : 0.2 }}
-    >
+    <>
       <div>
         <div className="flex flex-wrap items-start justify-between gap-3">
           <a
@@ -122,7 +111,7 @@ function ReadCard({ entry, example, locale, messages, reduceMotion }) {
           </details>
         )}
       </div>
-    </motion.div>
+    </>
   );
 }
 

@@ -1,6 +1,5 @@
 import { searchEntries } from './lib/search.js';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { loadTeachingDatabase } from './data/teachingDatabase.js';
 import { copy, searchPrompts } from './i18n.js';
 import Header from './components/Header.jsx';
@@ -57,7 +56,6 @@ export default function App({ initialDatabase, initialPathname, initialLocale, a
   const [randomWordsRefreshIndex, setRandomWordsRefreshIndex] = useState(0);
   const [database, setDatabase] = useState(() => initialDatabase ? { loading: false, ...initialDatabase } : { source: 'Chinese-teaching.txt', total: 0, entries: [], loading: true });
   const { theme, toggleTheme } = useTheme();
-  const reduceMotion = useReducedMotion();
   const messages = copy[locale];
   const route = useMemo(() => getRoute(pathname), [pathname]);
   const results = useMemo(
@@ -100,7 +98,6 @@ export default function App({ initialDatabase, initialPathname, initialLocale, a
   const visiblePage = Math.min(currentPage, totalPages);
   const pageResults = results.slice((visiblePage - 1) * pageSize, visiblePage * pageSize);
 
-  const transition = reduceMotion ? { duration: 0 } : { duration: 0.42, ease: [0.16, 1, 0.3, 1] };
   const routedEntry = useMemo(() => (
     route.type === 'word'
       ? database.entries.find((entry) => entry.editable.term === route.value || entry.term === route.value || entry.aliases?.includes(route.value))
@@ -190,7 +187,7 @@ export default function App({ initialDatabase, initialPathname, initialLocale, a
     });
     updateNavigation({ ...navigation, page });
     window.requestAnimationFrame(() => {
-      document.getElementById('results-heading')?.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
+      document.getElementById('results-heading')?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth', block: 'start' });
     });
   }
 
@@ -246,13 +243,9 @@ export default function App({ initialDatabase, initialPathname, initialLocale, a
           <>
             <Hero messages={messages} />
 
-            <motion.section
+            <section
               id="explore"
               className="mx-auto max-w-7xl px-5 pb-20 sm:px-8 lg:px-12 lg:pb-28"
-              initial={false}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, margin: '-80px' }}
-              transition={transition}
             >
               <SearchPanel
                 locale={locale}
@@ -275,24 +268,20 @@ export default function App({ initialDatabase, initialPathname, initialLocale, a
                     {messages.results(query)}
                   </h2>
                 </div>
-                <span className="hidden text-sm tracking-[0.16em] text-muted dark:text-muted-dark sm:block">
-                  {messages.count(results.length)}
+                <span role="status" className="sr-only text-sm tracking-[0.16em] text-muted dark:text-muted-dark sm:not-sr-only">
+                  {database.loading ? messages.loading : database.error ? null : messages.count(results.length)}
                 </span>
               </div>
 
               <div className={`mt-8 grid gap-5 ${pageResults.length === 1 ? 'max-w-3xl' : 'lg:grid-cols-2'}`}>
-                <AnimatePresence>
-                  {pageResults.map((entry, index) => (
-                    <ExpressionCard
-                      key={entry.id}
-                      entry={entry}
-                      locale={locale}
-                      messages={messages}
-                      index={index}
-                      reduceMotion={reduceMotion}
-                    />
-                  ))}
-                </AnimatePresence>
+                {pageResults.map((entry) => (
+                  <ExpressionCard
+                    key={entry.id}
+                    entry={entry}
+                    locale={locale}
+                    messages={messages}
+                  />
+                ))}
               </div>
 
               {database.loading && (
@@ -326,23 +315,18 @@ export default function App({ initialDatabase, initialPathname, initialLocale, a
                 </>
               )}
 
-              <AnimatePresence>
-                {!database.loading && !database.error && !results.length && (
-                  <motion.div
-                    className="mt-8 border border-line bg-paper px-7 py-16 text-center dark:border-line-dark dark:bg-panel"
-                    initial={{ opacity: 0, y: 8 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0 }}
-                  >
-                    <p className="text-xl font-medium">{messages.emptyTitle}</p>
-                    <p className="mx-auto mt-3 max-w-md text-sm leading-7 text-muted dark:text-muted-dark">
-                      {messages.emptyBody}
-                    </p>
-                  </motion.div>
-                )}
-              </AnimatePresence>
+              {!database.loading && !database.error && !results.length && (
+                <div
+                  className="search-empty mt-8 border border-line bg-paper px-7 py-16 text-center dark:border-line-dark dark:bg-panel"
+                >
+                  <p className="text-xl font-medium">{messages.emptyTitle}</p>
+                  <p className="mx-auto mt-3 max-w-md text-sm leading-7 text-muted dark:text-muted-dark">
+                    {messages.emptyBody}
+                  </p>
+                </div>
+              )}
               <SearchMethod messages={messages} />
-            </motion.section>
+            </section>
           </>
         )}
       </main>

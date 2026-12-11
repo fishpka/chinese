@@ -1,4 +1,3 @@
-import { motion, useReducedMotion } from 'framer-motion';
 import { ArrowRight } from 'lucide-react';
 
 const categoryLabels = {
@@ -8,18 +7,14 @@ const categoryLabels = {
 };
 
 export default function DailyWord({ entry, locale, messages, loading = false, onExplore }) {
-  const reduceMotion = useReducedMotion();
 
   if (!loading && !entry) return null;
 
   if (loading || !entry) {
     return (
       <section className="mx-auto max-w-7xl px-5 pt-4 sm:px-8 lg:px-12">
-        <motion.div
+        <div
           className="border border-line bg-paper px-5 py-4 shadow-[0_1px_0_rgba(49,45,39,0.04)] dark:border-line-dark dark:bg-panel sm:px-6"
-          initial={reduceMotion ? false : { opacity: 0, y: 8 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: reduceMotion ? 0 : 0.35, ease: [0.16, 1, 0.3, 1] }}
         >
           <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
             <div>
@@ -34,7 +29,7 @@ export default function DailyWord({ entry, locale, messages, loading = false, on
               </p>
             </div>
           </div>
-        </motion.div>
+        </div>
       </section>
     );
   }
@@ -44,11 +39,8 @@ export default function DailyWord({ entry, locale, messages, loading = false, on
 
   return (
     <section className="mx-auto max-w-7xl px-5 pt-4 sm:px-8 lg:px-12">
-      <motion.div
+      <div
         className="border border-line bg-paper px-5 py-4 shadow-[0_1px_0_rgba(49,45,39,0.04)] dark:border-line-dark dark:bg-panel sm:px-6"
-        initial={reduceMotion ? false : { opacity: 0, y: 8 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: reduceMotion ? 0 : 0.35, ease: [0.16, 1, 0.3, 1] }}
       >
         <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           <div className="min-w-0">
@@ -105,7 +97,7 @@ export default function DailyWord({ entry, locale, messages, loading = false, on
             </p>
           )}
         </div>
-      </motion.div>
+      </div>
     </section>
   );
 }

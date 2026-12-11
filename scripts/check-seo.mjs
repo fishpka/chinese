@@ -65,6 +65,13 @@ for (const [url, html] of docs) {
     const structuredData = [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)]
       .map((match) => JSON.parse(match[1]));
     assert.equal(structuredData[0]?.url, declared, `${file}: JSON-LD canonical mismatch`);
+    if (isCanonical && new URL(url).pathname.includes('/emotion/')) {
+      const collection = structuredData[0];
+      const items = collection.mainEntity.itemListElement;
+      assert.equal(collection['@type'], 'CollectionPage', `${file}: missing CollectionPage`);
+      assert.equal(collection.mainEntity.numberOfItems, items.length, `${file}: incorrect category count`);
+      assert(items.every(({ url: itemUrl }) => canonicalUrls.has(itemUrl)), `${file}: category listed a noncanonical target`);
+    }
     const breadcrumbs = breadcrumbsByCanonical.get(declared);
     if (breadcrumbs) {
       assert.equal(structuredData[1]?.['@type'], 'BreadcrumbList', `${file}: missing BreadcrumbList`);
@@ -131,6 +138,14 @@ for (const [term, traditional] of Object.entries(traditionalSpellings)) {
   assert(html.includes(`<span lang="zh-Hant">${escapeHtml(traditional)}</span>`), `${term}: spelling must be visible on the word page`);
 }
 for (const group of variantGroups) assert.equal(entries.filter((entry) => group.includes(entry.term)).length, 1, `Variant group not consolidated: ${group}`);
+for (const [legacy, term] of [['史记', '鸿门宴'], ['在水一方', '蒹葭']]) {
+  assert.equal(aliasTargets.get(wordUrl(legacy)), wordUrl(term), `${legacy}: corrected term must retain its original URL`);
+  const html = pages.get(wordUrl(term));
+  const schema = JSON.parse(html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
+  assert(!schema.alternateName?.includes(legacy), `${legacy}: old URL label must not be represented as a synonym`);
+}
+const hongmen = pages.get(wordUrl('鸿门宴'));
+assert(hongmen.includes('content="「鴻門宴」：原本是历史事件'), 'Hongmen description should start with the original meaning');
 const rejected = parseTeachingSource('欢迎关注我的Instagram，追蹤人數達標了，謝謝大家的支持與分享。');
 assert.equal(rejected.length, 0, 'Social-copy regression');
 assert.equal(parseTeachingSource('诗经\nshī jīng').length, 0, 'Incomplete source regression');

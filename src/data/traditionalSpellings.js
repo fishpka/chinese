@@ -1,5 +1,6 @@
 // Reviewed spellings shown with the existing headword. The canonical URLs use the source terms.
 export const traditionalSpellings = {
+  鸿门宴: '鴻門宴',
   一见如故: '一見如故',
   一见倾心: '一見傾心',
   一见钟情: '一見鍾情',

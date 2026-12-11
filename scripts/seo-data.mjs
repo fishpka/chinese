@@ -11,11 +11,17 @@ export const homeDescription = '查詢中文成語、詞語與典故的意思、
 
 function definitionExcerpt(definition, names) {
   const text = definition.replace(/\s+/gu, ' ').trim();
-  const unquoted = text.replace(/^[「『“"‘']/u, '');
-  const name = names.find((item) => unquoted.startsWith(item));
-  const withoutLead = name ? unquoted.slice(name.length).replace(/^[」』”"’']?\s*/u, '') : '';
-  const meaning = withoutLead.replace(/^(?:的)?(?:意思(?:是|為|为)?|意指|指的是)\s*[:：]?\s*/u, '');
-  const excerpt = meaning && meaning !== withoutLead ? meaning : text;
+  const stripOpeningQuote = (value) => value.replace(/^[「『“"‘'《〈]/u, '');
+  let remainder = text;
+  // Some source entries repeat the headword before the explanation.
+  for (let repeat = 0; repeat < 2; repeat++) {
+    const unquoted = stripOpeningQuote(remainder);
+    const name = names.find((item) => unquoted.startsWith(item));
+    if (!name) break;
+    remainder = unquoted.slice(name.length).replace(/^[」』”"’'》〉]?\s*[:：]?\s*/u, '');
+  }
+  const meaning = remainder === text ? text : remainder.replace(/^(?:的)?(?:意思(?:是|為|为)?|意指|指的是|形容|是指|指)\s*[:：]?\s*/u, '');
+  const excerpt = meaning.length >= 12 ? meaning : text;
   const limit = 88;
   if (excerpt.length <= limit) return excerpt;
   const opening = excerpt.slice(0, limit);
@@ -31,7 +37,7 @@ export function wordMetadata(entry) {
   const { description, example } = entry.providedContent.zh;
   const excerpt = definitionExcerpt(description, [entry.term, term]);
   return {
-    title: `${term}的意思與${example ? '例句' : '用法'}｜${siteName}`,
+    title: `${term}的意思與${example ? '例句' : '用法'}｜${entry.category}・${siteName}`,
     description: `「${term}」：${excerpt}`,
   };
 }
@@ -40,7 +46,9 @@ export function categoryMetadata(category, total) {
   const guide = categoryGuides[category];
   return {
     title: `${guide?.heading || category}｜${siteName}`,
-    description: guide?.description || `瀏覽「${category}」分類的 ${total} 個中文詞語與使用情境。`,
+    description: guide
+      ? `${guide.description}本分類收錄 ${total} 則詞條。`
+      : `瀏覽「${category}」分類的 ${total} 個中文詞語與使用情境。`,
   };
 }
 
