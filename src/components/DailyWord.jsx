@@ -1,9 +1,9 @@
 import { ArrowRight } from 'lucide-react';
 
 const categoryLabels = {
-  zh: { 成語: '成語', 典故: '典故', 文化詞彙: '文化詞彙' },
-  en: { 成語: 'Idiom', 典故: 'Allusion', 文化詞彙: 'Cultural term' },
-  fr: { 成語: 'Expression', 典故: 'Allusion', 文化詞彙: 'Terme culturel' },
+  zh: { 成语: '成语', 典故: '典故', 文化词汇: '文化词汇' },
+  en: { 成语: 'Idiom', 典故: 'Allusion', 文化词汇: 'Cultural term' },
+  fr: { 成语: 'Expression', 典故: 'Allusion', 文化词汇: 'Terme culturel' },
 };
 
 export default function DailyWord({ entry, locale, messages, loading = false, onExplore }) {

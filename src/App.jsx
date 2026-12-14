@@ -15,6 +15,7 @@ import { trackEvent } from './lib/analytics/umami.js';
 import { getMillisecondsUntilNextTaipeiMidnight, getTaipeiDateKey, selectDailyEntries } from './lib/dailyWord.js';
 import { localeFromQuery, siteBase, unslugify } from './lib/routes.js';
 import { ArchiveNavigation, archiveSearchParams } from './lib/archiveNavigation.js';
+import { legacyEmotionRouteTargets } from './data/legacyRouteTargets.js';
 
 const pageSize = 24;
 const autocompleteLimit = 8;
@@ -23,7 +24,10 @@ function getRoute(pathname) {
   const [section, slug] = relativePath.split('/');
 
   if (section === 'word' && slug) return { type: 'word', value: unslugify(slug) };
-  if (section === 'emotion' && slug) return { type: 'emotion', value: unslugify(slug) };
+  if (section === 'emotion' && slug) {
+    const value = unslugify(slug);
+    return { type: 'emotion', value: legacyEmotionRouteTargets[value] || value };
+  }
   return { type: 'home' };
 }
 
@@ -105,7 +109,7 @@ export default function App({ initialDatabase, initialPathname, initialLocale, a
   ), [database.entries, route]);
 
   useEffect(() => {
-    document.documentElement.lang = locale === 'zh' ? 'zh-Hant' : locale;
+    document.documentElement.lang = locale === 'zh' ? 'zh-Hans' : locale;
   }, [locale]);
 
   useEffect(() => {

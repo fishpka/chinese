@@ -20,7 +20,7 @@ export default function Header({ locale, messages, theme, onLocaleChange, onThem
             境
           </span>
           <span>
-            <span className="block text-base font-medium tracking-[0.3em]">語境</span>
+            <span className="block text-base font-medium tracking-[0.3em]">语境</span>
             <span className="hidden text-[10px] tracking-[0.34em] text-muted dark:text-muted-dark sm:block">
               {messages.brandSubtitle}
             </span>
@@ -28,7 +28,7 @@ export default function Header({ locale, messages, theme, onLocaleChange, onThem
         </a>
 
         <div className="flex items-center gap-6">
-          <nav className="hidden items-center gap-7 text-sm text-muted dark:text-muted-dark md:flex" aria-label="主要導覽">
+          <nav className="hidden items-center gap-7 text-sm text-muted dark:text-muted-dark md:flex" aria-label="主要导览">
             <a
               className="ink-link transition-colors hover:text-ink dark:hover:text-moon"
               href={homeLink('#explore')}

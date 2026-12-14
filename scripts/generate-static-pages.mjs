@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto';
 import { packArchiveEntry } from '../src/data/archivePayload.js';
 import { getWordConnections } from '../src/lib/relatedEntries.js';
 import { variantGroups } from '../src/data/entryPolicy.js';
-import { traditionalSpellings } from '../src/data/traditionalSpellings.js';
+import { legacyWordRouteTargets, legacyEmotionRouteTargets } from '../src/data/legacyRouteTargets.js';
 import { createServer } from 'vite';
 import { loadSeoData, siteUrl, siteName, homeTitle, homeDescription, wordMetadata, categoryMetadata, breadcrumbSchema, wordUrl, emotionUrl, escapeHtml as e } from './seo-data.mjs';
 const dist = path.resolve('dist');
@@ -47,7 +47,7 @@ try {
     }).join('\n    ');
     html = html.replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>/, () => structuredData);
     if (noindex) html = html.replace(/<meta name="robots" content="[^"]*"[^>]*>/, '<meta name="robots" content="noindex,follow">');
-    html = html.replace('<html lang="zh-Hant">', `<html lang="zh-Hant" data-page-type="${pageType}">`);
+    html = html.replace('<html lang="zh-Hans">', `<html lang="zh-Hans" data-page-type="${pageType}">`);
     const data = seed ? JSON.stringify(seed).replaceAll('<', '\\u003c') : '';
     const bootstrapScript = data ? `<script id="archive-bootstrap" type="application/json">${data}</script>` : '';
     return html.replace('<div id="root"></div>', () => `<div id="root">${content}</div>${bootstrapScript}`).replace(/[ \t]+$/gm, '');
@@ -64,7 +64,7 @@ try {
     const url = wordUrl(entry.term);
     const content = renderArchive(entries, new URL(url).pathname);
     const variants = variantGroups.find(([canonical]) => canonical === entry.term)?.slice(1) || [];
-    const alternateNames = [...new Set([traditionalSpellings[entry.term], ...variants].filter(Boolean))];
+    const alternateNames = [...new Set(variants)];
     const options = {
       ...wordMetadata(entry), url, content, seed: wordBootstrap(entry),
       schema: { '@context': 'https://schema.org', '@type': 'DefinedTerm', name: entry.term,
@@ -83,18 +83,18 @@ try {
     completed.add(term);
   }
   for (const { term, reason, records } of excluded) {
-    const preserved = records.map((record) => `<section><h2>原始資料（尚未列為教學詞條）</h2><p>${e(record.baseSearchableText)}</p></section>`).join('');
-    await writePage(wordUrl(term), { title: `${term}｜資料待整理 - 中文語境`, description: reason,
+    const preserved = records.map((record) => `<section><h2>原始资料（尚未列为教学词条）</h2><p>${e(record.baseSearchableText)}</p></section>`).join('');
+    await writePage(wordUrl(term), { title: `${term}｜资料待整理 - 中文语境`, description: reason,
       url: null, schema: null, pageType: 'excluded', noindex: true,
-      content: `<main class="mx-auto max-w-7xl px-5 py-10"><h1>資料待整理</h1><p>${e(reason)}</p><nav>${link(siteUrl, '返回詞庫')}</nav>${preserved}</main>` });
+      content: `<main class="mx-auto max-w-7xl px-5 py-10"><h1>资料待整理</h1><p>${e(reason)}</p><nav>${link(siteUrl, '返回词库')}</nav>${preserved}</main>` });
     completed.add(term);
   }
   // Protect all previously generated addresses, including future parser-policy changes.
   for (const term of legacyTerms) {
     if (completed.has(term)) continue;
-    await writePage(wordUrl(term), { title: '資料待整理｜中文語境', description: '此資料尚待人工整理，請由詞庫尋找相關內容。',
+    await writePage(wordUrl(term), { title: '资料待整理｜中文语境', description: '此资料尚待人工整理，请由词库寻找相关内容。',
       url: null, schema: null, pageType: 'excluded', noindex: true,
-      content: `<main><h1>資料待整理</h1><h2>${e(term)}</h2>${link(siteUrl, '返回詞庫')}</main>` });
+      content: `<main><h1>资料待整理</h1><h2>${e(legacyWordRouteTargets[term] || term)}</h2>${link(siteUrl, '返回词库')}</main>` });
   }
   for (const emotion of emotions) {
     const url = emotionUrl(emotion);
@@ -103,16 +103,27 @@ try {
     await writePage(url, { ...metadata, url,
       breadcrumbs: breadcrumbSchema([[siteName, siteUrl], [emotion, url]]),
       content: renderArchive(entries, new URL(url).pathname), seed: bootstrap(selected),
-      schema: { '@context': 'https://schema.org', '@type': 'CollectionPage', name: metadata.title, description: metadata.description, url, inLanguage: 'zh-Hant',
+      schema: { '@context': 'https://schema.org', '@type': 'CollectionPage', name: metadata.title, description: metadata.description, url, inLanguage: 'zh-Hans',
         mainEntity: { '@type': 'ItemList', numberOfItems: selected.length, itemListElement: selected.map((entry, index) => ({ '@type': 'ListItem', position: index + 1, name: entry.term, url: wordUrl(entry.term) })) } },
+    });
+  }
+  for (const [legacyEmotion, emotion] of Object.entries(legacyEmotionRouteTargets)) {
+    if (legacyEmotion === emotion) continue;
+    const canonicalUrl = emotionUrl(emotion);
+    const selected = entries.filter((entry) => entry.category === emotion || entry.editable.emotions.includes(emotion));
+    const metadata = categoryMetadata(emotion, selected.length);
+    await writePage(emotionUrl(legacyEmotion), { ...metadata, url: canonicalUrl, pageType: 'alias',
+      breadcrumbs: breadcrumbSchema([[siteName, siteUrl], [emotion, canonicalUrl]]),
+      content: renderArchive(entries, new URL(canonicalUrl).pathname), seed: bootstrap(selected),
+      schema: { '@context': 'https://schema.org', '@type': 'CollectionPage', name: metadata.title, description: metadata.description, url: canonicalUrl, inLanguage: 'zh-Hans' },
     });
   }
   await writePage(siteUrl, { title: homeTitle, description: homeDescription, url: siteUrl,
     content: renderArchive(entries, '/chinese/'), seed: bootstrap(entries.slice(0, 24), { archiveUrl: `/chinese/${archiveFile}` }),
-    schema: { '@context': 'https://schema.org', '@type': 'WebSite', name: siteName, url: siteUrl, description: homeDescription, inLanguage: 'zh-Hant' },
+    schema: { '@context': 'https://schema.org', '@type': 'WebSite', name: siteName, url: siteUrl, description: homeDescription, inLanguage: 'zh-Hans' },
   });
-  await writeFile(path.join(dist, '404.html'), renderPage({ title: '找不到頁面｜中文語境', description: '找不到這個網址，請返回中文語境詞庫。',
-    url: null, schema: null, pageType: 'excluded', noindex: true, content: `<main><h1>找不到頁面</h1>${link(siteUrl, '返回中文語境首頁')}</main>` }));
+  await writeFile(path.join(dist, '404.html'), renderPage({ title: '找不到页面｜中文语境', description: '找不到这个网址，请返回中文语境词库。',
+    url: null, schema: null, pageType: 'excluded', noindex: true, content: `<main><h1>找不到页面</h1>${link(siteUrl, '返回中文语境首页')}</main>` }));
   await mkdir('.seo', { recursive: true });
   await writeFile('.seo/report.json', JSON.stringify({ canonicalWords: entries.length, categories: emotions.length,
     indexableUrls: entries.length + emotions.length + 1, aliases: aliases.map(({ term, entry }) => ({ term, canonical: entry.term })),

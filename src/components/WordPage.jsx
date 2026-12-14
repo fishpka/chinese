@@ -3,7 +3,6 @@ import { trackEvent } from '../lib/analytics/umami.js';
 import { useArchiveLinks } from '../lib/archiveNavigation.js';
 import { getWordConnections } from '../lib/relatedEntries.js';
 import { firstMeetingTerms } from '../data/wordComparisons.js';
-import { traditionalSpellings } from '../data/traditionalSpellings.js';
 import ArchiveBreadcrumbs from './ArchiveBreadcrumbs.jsx';
 import PronunciationButton from './PronunciationButton.jsx';
 
@@ -13,7 +12,6 @@ export default function WordPage({ entry, entries, locale, messages, connections
   const example = selected.example || entry.content.zh.example;
   const { related, sameEmotion, compared } = connections || getWordConnections(entry, entries);
   const usage = entry.editable.scenario;
-  const traditional = traditionalSpellings[entry.term];
 
   return (
     <article className="mx-auto max-w-7xl px-5 py-10 sm:px-8 lg:px-12 lg:py-14">
@@ -26,11 +24,6 @@ export default function WordPage({ entry, entries, locale, messages, connections
             <h1 className="text-5xl font-medium tracking-tight sm:text-6xl">{entry.editable.term}</h1>
             <PronunciationButton key={entry.id} entry={entry} messages={messages} />
           </div>
-          {traditional && (
-            <p className="mt-3 text-sm text-muted dark:text-muted-dark">
-              {messages.traditionalSpelling} <span lang="zh-Hant">{traditional}</span>
-            </p>
-          )}
           <div className="mt-5 flex flex-wrap gap-2">
             {[...new Set([entry.category, ...entry.editable.emotions])].map((emotion) => (
               <a
@@ -67,7 +60,7 @@ export default function WordPage({ entry, entries, locale, messages, connections
                   {comparison.term === entry.term ? comparison.term : <a className="underline" href={wordLink(comparison.term)}>{comparison.term}</a>}
                 </dt>
                 <dd className="mt-2 text-sm leading-7 text-muted dark:text-muted-dark">{firstMeetingTerms[comparison.term][locale]}</dd>
-                {comparison.category === '成語' && (
+                {comparison.category === '成语' && (
                   <dd className="mt-3"><PronunciationButton entry={comparison} messages={messages} /></dd>
                 )}
               </div>
@@ -116,7 +109,7 @@ function LinkSection({ icon, title, entries, source, messages }) {
               <span className="block text-sm font-medium text-ink dark:text-moon">{entry.editable.term}</span>
               <span className="mt-1 block text-xs text-muted dark:text-muted-dark">{entry.editable.emotions.join('、')}</span>
             </a>
-            {entry.category === '成語' && (
+            {entry.category === '成语' && (
               <div className="relative"><PronunciationButton entry={entry} messages={messages} /></div>
             )}
           </div>

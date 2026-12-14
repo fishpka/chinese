@@ -13,7 +13,7 @@ export default function ArchiveBreadcrumbs({ current, category, messages }) {
             onClick={() => trackEvent(category ? 'word_page_back_click' : 'emotion_page_back_click',
               category ? { term: current } : { category: current })}
           >
-            中文語境
+            中文语境
           </a>
         </li>
         {category && (

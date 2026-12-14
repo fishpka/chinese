@@ -1,6 +1,6 @@
 export const siteBase = '/chinese';
 export const localeQueryValues = {
-  zh: 'zh-Hant',
+  zh: 'zh-Hans',
   en: 'en',
   fr: 'fr',
 };
@@ -10,6 +10,8 @@ const localeAliases = {
   'zh-hant': 'zh',
   'zh-hant-tw': 'zh',
   'zh-tw': 'zh',
+  'zh-hans': 'zh',
+  'zh-cn': 'zh',
   en: 'en',
   fr: 'fr',
 };

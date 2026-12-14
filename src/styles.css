@@ -132,7 +132,7 @@
     --card-accent: #875523;
   }
 
-  .archive-card[data-category="文化詞彙"] {
+  .archive-card[data-category="文化词汇"] {
     --card-accent: #326657;
   }
 
@@ -148,7 +148,7 @@
     --card-accent: #e4bd82;
   }
 
-  .dark .archive-card[data-category="文化詞彙"] {
+  .dark .archive-card[data-category="文化词汇"] {
     --card-accent: #9ecab9;
   }
 

@@ -86,7 +86,7 @@ export default function EmotionPage({ category, entries, locale, messages }) {
                 ))}
               </span>
             </a>
-            {entry.category === '成語' && (
+            {entry.category === '成语' && (
               <div className="relative mt-3 inline-block">
                 <PronunciationButton entry={entry} messages={messages} />
               </div>

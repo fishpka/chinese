@@ -1,12 +1,12 @@
 export const containsHan = (value) => /\p{Script=Han}/u.test(value);
 
-const genericStarts = /^(這|这|此|今天|老師|老师|親愛|亲爱|通常|常用|用來|用来|比喻|原意|引申|字面|它$|此外|以下|最近|昨天|然而|在一|過完|过完|當我|当我|看見|看见|我是|我們|我们|小的|小時|小时|你喜|有些|滿$|满$)/u;
-const termMarkerPattern = /^(?<term>[\p{Script=Han}]{2,12}?)(?:的意思是|意思是|的意思|的由來|的由来|字面意思是|原意是|原本是|指的是|指|形容|是一?[個个]成[語语]|是一个成语|是一个|是一個|是一种|是一種|是一座|是一位|是|具有|表示|常常|座落於|座落于|這個成[語语]|这个成[語语]|常用來|常用来|通常用來|通常用来|多用來|多用来|用來|用来|比喻|意指|位于|位於|又名|又叫作|又稱為|又称为|習俗|习俗)/u;
+const genericStarts = /^(这|这|此|今天|老师|老师|亲爱|亲爱|通常|常用|用来|用来|比喻|原意|引申|字面|它$|此外|以下|最近|昨天|然而|在一|过完|过完|当我|当我|看见|看见|我是|我们|我们|小的|小时|小时|你喜|有些|满$|满$)/u;
+const termMarkerPattern = /^(?<term>[\p{Script=Han}]{2,12}?)(?:的意思是|意思是|的意思|的由来|的由来|字面意思是|原意是|原本是|指的是|指|形容|是一?[个个]成[语语]|是一个成语|是一个|是一个|是一种|是一种|是一座|是一位|是|具有|表示|常常|座落于|座落于|这个成[语语]|这个成[语语]|常用来|常用来|通常用来|通常用来|多用来|多用来|用来|用来|比喻|意指|位于|位于|又名|又叫作|又称为|又称为|习俗|习俗)/u;
 const meaningTermPattern = /^(?<term>[\p{Script=Han}]{2,12}?)(?:的意思是|意思是|的意思|字面意思是)/u;
-const relationTermPattern = /^(?<term>[\p{Script=Han}]{3,12}?)(?:為|为|以|在|被|對|对)/u;
-const singleCharacterTermPattern = /^(?<term>[愛爱龍龙])(?:的意思是|意思是|的意思|指的是|指|形容|是|為|为|以|在|被|具有|表示|常用來|常用来|通常用來|通常用来|用來|用来|比喻|意指)/u;
+const relationTermPattern = /^(?<term>[\p{Script=Han}]{3,12}?)(?:为|为|以|在|被|对|对)/u;
+const singleCharacterTermPattern = /^(?<term>[爱爱龙龙])(?:的意思是|意思是|的意思|指的是|指|形容|是|为|为|以|在|被|具有|表示|常用来|常用来|通常用来|通常用来|用来|用来|比喻|意指)/u;
 const leadingTitlePattern = /^[《「“"«]?([\p{Script=Han}]{2,12})[》」”"»]?(?=\s|[A-Za-z（(“"])/u;
-const explicitQuotedPattern = /(?:idiom|expression|term|expression idiomatique|成[語语]|詞|词|稱為|称为|called|named)[^《「“"«]{0,60}[《「“"«]([^》」”"»]+)[》」”"»]/iu;
+const explicitQuotedPattern = /(?:idiom|expression|term|expression idiomatique|成[语语]|词|词|称为|称为|called|named)[^《「“"«]{0,60}[《「“"«]([^》」”"»]+)[》」”"»]/iu;
 const quotedPattern = /[《「“"«]([^》」”"»]+)[》」”"»]/gu;
 
 export function cleanLines(block) {
@@ -71,7 +71,7 @@ function findLeadingTerm(lines) {
     const markerTerm = normalizeTermCandidate(marker?.groups?.term);
     const relationTerm = normalizeTermCandidate(relation?.groups?.term);
     if (markerTerm) return markerTerm;
-    if (relationTerm && !/[而不無无未]$/u.test(relationTerm)) return relationTerm;
+    if (relationTerm && !/[而不无无未]$/u.test(relationTerm)) return relationTerm;
   }
 
   for (const line of lines) {
@@ -96,18 +96,18 @@ export function findTerm(lines) {
 }
 
 export function getCategory(term, searchableText) {
-  if (/[诗詞歌赋]|诗|poem|poète|唐朝|朝代|典故|myth|histoire/iu.test(searchableText)) return '典故';
-  if (term.length === 4) return '成語';
-  return '文化詞彙';
+  if (/[诗词歌赋]|诗|poem|poète|唐朝|朝代|典故|myth|histoire/iu.test(searchableText)) return '典故';
+  if (term.length === 4) return '成语';
+  return '文化词汇';
 }
 
 export function inferEmotions(searchableText, category) {
   const emotionSignals = {
-    焦慮: /焦[虑慮]|anxious|anxiety|inqui[eé]t|angoiss/iu,
-    孤獨: /孤独|孤獨|寂寞|alone|solitude|seul/iu,
-    懷念: /思念|怀念|懷念|nostalgi|longing|yearning|souvenir/iu,
-    無奈: /无奈|無奈|helpless|impuissance|rien y faire/iu,
-    喜悅: /开心|開心|喜悦|喜悅|joy|joyeux|joie/iu,
+    焦虑: /焦[虑虑]|anxious|anxiety|inqui[eé]t|angoiss/iu,
+    孤独: /孤独|孤独|寂寞|alone|solitude|seul/iu,
+    怀念: /思念|怀念|怀念|nostalgi|longing|yearning|souvenir/iu,
+    无奈: /无奈|无奈|helpless|impuissance|rien y faire/iu,
+    喜悦: /开心|开心|喜悦|喜悦|joy|joyeux|joie/iu,
   };
   const detected = Object.entries(emotionSignals)
     .filter(([, pattern]) => pattern.test(searchableText))

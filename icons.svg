@@ -4,7 +4,7 @@
 		.s0 { fill: #f2ead9 } 
 		.s1 { fill: #8d493b } 
 		.s2 { opacity: .28;fill: none;stroke: #f2ead9;stroke-width: 1.5 } 
-		.t3 { font-size: 30px;fill: #f8f2e5;font-family: "' Noto  Sans  TC'" } 
+		.t3 { font-size: 30px;fill: #f8f2e5;font-family: "' Noto  Sans  SC'" }
 	</style>
 	<g id="Folder 1">
 		<path fill-rule="evenodd" class="s0" d="m17.19 0h65.62c9.49 0 17.19 7.7 17.19 17.19v65.62c0 9.49-7.7 17.19-17.19 17.19h-65.62c-9.49 0-17.19-7.7-17.19-17.19v-65.62c0-9.49 7.7-17.19 17.19-17.19z"/>

@@ -8,7 +8,7 @@ import { slugify } from '../src/lib/routes.js';
 import { parseTeachingSource, parseTeachingRecords } from '../src/data/teachingParser.js';
 import { matchesQuery } from '../src/lib/search.js';
 import { variantGroups } from '../src/data/entryPolicy.js';
-import { traditionalSpellings } from '../src/data/traditionalSpellings.js';
+import { legacyEmotionRouteTargets } from '../src/data/legacyRouteTargets.js';
 const { entries, emotions, aliases, excluded, legacyTerms } = await loadSeoData();
 const expected = [siteUrl, ...entries.map((entry) => wordUrl(entry.term)), ...emotions.map(emotionUrl)];
 const canonicalUrls = new Set(expected);
@@ -18,7 +18,11 @@ const breadcrumbsByCanonical = new Map([
   ...entries.map((entry) => [wordUrl(entry.term), [[siteName, siteUrl], [entry.category, emotionUrl(entry.category)], [entry.term, wordUrl(entry.term)]]]),
   ...emotions.map((emotion) => [emotionUrl(emotion), [[siteName, siteUrl], [emotion, emotionUrl(emotion)]]]),
 ]);
-const allUrls = new Set([...canonicalUrls, ...aliasTargets.keys(), ...excludedUrls]);
+const emotionAliasTargets = new Map(Object.entries(legacyEmotionRouteTargets)
+  .filter(([legacy, target]) => legacy !== target)
+  .map(([legacy, target]) => [emotionUrl(legacy), emotionUrl(target)]));
+for (const [legacy, target] of emotionAliasTargets) aliasTargets.set(legacy, target);
+const allUrls = new Set([...canonicalUrls, ...aliasTargets.keys(), ...emotionAliasTargets.keys(), ...excludedUrls, ...legacyTerms.map(wordUrl)]);
 const sitemap = await readFile('sitemap.xml', 'utf8');
 const unescape = (text) => text.replaceAll('&amp;', '&').replaceAll('&quot;', '"').replaceAll('&#39;', "'").replaceAll('&lt;', '<').replaceAll('&gt;', '>');
 const urls = [...sitemap.matchAll(/<loc>(.*?)<\/loc>/g)].map((match) => unescape(match[1]));
@@ -78,7 +82,7 @@ for (const [url, html] of docs) {
       assert.deepEqual(structuredData[1].itemListElement,
         breadcrumbs.map(([name, item], index) => ({ '@type': 'ListItem', position: index + 1, name, item })),
         `${file}: breadcrumb trail mismatch`);
-      assert(html.includes('aria-label="麵包屑導覽"') && html.includes('aria-current="page"'), `${file}: missing visible breadcrumb`);
+      assert(html.includes('aria-label="面包屑导览"') && html.includes('aria-current="page"'), `${file}: missing visible breadcrumb`);
     }
     const title = html.match(/<title>(.*?)<\/title>/)[1];
     const description = html.match(/<meta name="description" content="([^"]*)"/)[1];
@@ -131,12 +135,6 @@ for (const entry of entries) {
   assert(html.includes(escapeHtml(entry.providedContent.zh.description)), `${entry.term}: original teaching content missing from HTML`);
   for (const alias of entry.aliases) assert(matchesQuery(entry, alias), `${entry.term}: alias search broken: ${alias}`);
 }
-for (const [term, traditional] of Object.entries(traditionalSpellings)) {
-  const html = pages.get(wordUrl(term));
-  assert(html, `Unknown headword in traditional spellings: ${term}`);
-  assert(html.includes(`<title>${escapeHtml(traditional)}的意思`), `${term}: missing traditional spelling from title`);
-  assert(html.includes(`<span lang="zh-Hant">${escapeHtml(traditional)}</span>`), `${term}: spelling must be visible on the word page`);
-}
 for (const group of variantGroups) assert.equal(entries.filter((entry) => group.includes(entry.term)).length, 1, `Variant group not consolidated: ${group}`);
 for (const [legacy, term] of [['史记', '鸿门宴'], ['在水一方', '蒹葭']]) {
   assert.equal(aliasTargets.get(wordUrl(legacy)), wordUrl(term), `${legacy}: corrected term must retain its original URL`);
@@ -144,9 +142,13 @@ for (const [legacy, term] of [['史记', '鸿门宴'], ['在水一方', '蒹葭'
   const schema = JSON.parse(html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
   assert(!schema.alternateName?.includes(legacy), `${legacy}: old URL label must not be represented as a synonym`);
 }
+for (const [legacy, target] of emotionAliasTargets) {
+  assert(pages.has(legacy), `Legacy category address lost: ${legacy}`);
+  assert(pages.get(legacy).includes(`<link rel="canonical" href="${target}"`), `Legacy category must canonicalize: ${legacy}`);
+}
 const hongmen = pages.get(wordUrl('鸿门宴'));
-assert(hongmen.includes('content="「鴻門宴」：原本是历史事件'), 'Hongmen description should start with the original meaning');
-const rejected = parseTeachingSource('欢迎关注我的Instagram，追蹤人數達標了，謝謝大家的支持與分享。');
+assert(hongmen.includes('content="「鸿门宴」：原本是历史事件'), 'Hongmen description should start with the original meaning');
+const rejected = parseTeachingSource('欢迎关注我的Instagram，追踪人数达标了，谢谢大家的支持与分享。');
 assert.equal(rejected.length, 0, 'Social-copy regression');
 assert.equal(parseTeachingSource('诗经\nshī jīng').length, 0, 'Incomplete source regression');
 assert.equal(parseTeachingSource('自以为是形容一个人总认为自己是对的，听不进别人的意见，带有自负、固执的意味。')[0].term, '自以为是');
@@ -156,7 +158,7 @@ assert.equal(slugify('甲/乙'), encodeURIComponent('甲／乙'));
 const server = await createServer({ server: { middlewareMode: true, hmr: false, ws: false }, appType: 'custom' });
 try {
   const { renderArchive } = await server.ssrLoadModule('/entry-server.jsx');
-  for (const alias of ['自以为', '难兄难弟', '端午节']) {
+  for (const alias of ['史记', '在水一方', '難兄難弟']) {
     const entry = entries.find((record) => record.aliases.includes(alias));
     const rendered = renderArchive(entries, new URL(wordUrl(alias)).pathname);
     assert(rendered.includes(escapeHtml(entry.providedContent.zh.description)), `Runtime alias route failed: ${alias}`);

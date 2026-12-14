@@ -1,7 +1,7 @@
 import { useArchiveLinks } from '../lib/archiveNavigation.js';
 
 const headings = {
-  zh: '依成語、文化與情緒分類探索',
+  zh: '依成语、文化与情绪分类探索',
   en: 'Explore idioms, culture and emotions',
   fr: 'Explorer les expressions, la culture et les émotions',
 };

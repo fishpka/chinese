@@ -17,7 +17,7 @@ export default function PronunciationButton({ entry, messages }) {
     playbackRef.current = null;
   }, [term]);
 
-  if (entry.category !== '成語') return null;
+  if (entry.category !== '成语') return null;
 
   function togglePlayback() {
     const synthesis = window.speechSynthesis;
@@ -37,7 +37,7 @@ export default function PronunciationButton({ entry, messages }) {
     const voices = synthesis.getVoices();
     const voice = voices.find(({ lang }) => /^zh(?:-hant)?-tw$/i.test(lang))
       || voices.find(({ lang }) => /^(?:zh(?:-(?:hans|hant))?(?:-(?:cn|sg))?|cmn(?:-.*)?)$/i.test(lang));
-    utterance.lang = voice?.lang || 'zh-TW';
+    utterance.lang = voice?.lang || 'zh-CN';
     if (voice) utterance.voice = voice;
     utterance.rate = 0.85;
 

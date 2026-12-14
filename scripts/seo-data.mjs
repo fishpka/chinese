@@ -2,12 +2,11 @@ import { readFile } from 'node:fs/promises';
 import { parseTeachingSource, parseTeachingRecords } from '../src/data/teachingParser.js';
 import { wordPath, emotionPath } from '../src/lib/routes.js';
 import { categoryGuides } from '../src/data/categoryGuides.js';
-import { traditionalSpellings } from '../src/data/traditionalSpellings.js';
 export const siteOrigin = 'https://fishpka.github.io';
 export const siteUrl = `${siteOrigin}/chinese/`;
-export const siteName = '中文語境';
-export const homeTitle = `中文成語與詞語解釋、例句與用法｜${siteName}`;
-export const homeDescription = '查詢中文成語、詞語與典故的意思、用法和原有例句，也能依情緒與文化主題找詞。詞條提供來源中已有的英文與法文解釋。';
+export const siteName = '中文语境';
+export const homeTitle = `中文成语与词语解释、例句与用法｜${siteName}`;
+export const homeDescription = '查询中文成语、词语与典故的意思、用法和原有例句，也能依情绪与文化主题找词。词条提供来源中已有的英文与法文解释。';
 
 function definitionExcerpt(definition, names) {
   const text = definition.replace(/\s+/gu, ' ').trim();
@@ -20,7 +19,7 @@ function definitionExcerpt(definition, names) {
     if (!name) break;
     remainder = unquoted.slice(name.length).replace(/^[」』”"’'》〉]?\s*[:：]?\s*/u, '');
   }
-  const meaning = remainder === text ? text : remainder.replace(/^(?:的)?(?:意思(?:是|為|为)?|意指|指的是|形容|是指|指)\s*[:：]?\s*/u, '');
+  const meaning = remainder === text ? text : remainder.replace(/^(?:的)?(?:意思(?:是|为|为)?|意指|指的是|形容|是指|指)\s*[:：]?\s*/u, '');
   const excerpt = meaning.length >= 12 ? meaning : text;
   const limit = 88;
   if (excerpt.length <= limit) return excerpt;
@@ -32,12 +31,11 @@ function definitionExcerpt(definition, names) {
 }
 
 export function wordMetadata(entry) {
-  const traditional = traditionalSpellings[entry.term];
-  const term = traditional || entry.term;
+  const term = entry.term;
   const { description, example } = entry.providedContent.zh;
   const excerpt = definitionExcerpt(description, [entry.term, term]);
   return {
-    title: `${term}的意思與${example ? '例句' : '用法'}｜${entry.category}・${siteName}`,
+    title: `${term}的意思与${example ? '例句' : '用法'}｜${entry.category}・${siteName}`,
     description: `「${term}」：${excerpt}`,
   };
 }
@@ -47,8 +45,8 @@ export function categoryMetadata(category, total) {
   return {
     title: `${guide?.heading || category}｜${siteName}`,
     description: guide
-      ? `${guide.description}本分類收錄 ${total} 則詞條。`
-      : `瀏覽「${category}」分類的 ${total} 個中文詞語與使用情境。`,
+      ? `${guide.description}本分类收录 ${total} 则词条。`
+      : `浏览「${category}」分类的 ${total} 个中文词语与使用情境。`,
   };
 }
 
