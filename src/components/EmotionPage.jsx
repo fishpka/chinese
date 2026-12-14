@@ -33,6 +33,14 @@ export default function EmotionPage({ category, entries, locale, messages }) {
         <p className="label">{messages.emotionPageLabel}</p>
         <h1 className="mt-4 text-5xl font-medium tracking-tight sm:text-6xl">{guide?.heading || category}</h1>
         {guide && <p className="mt-4 max-w-2xl leading-7">{guide.description}</p>}
+        {guide?.usageTips?.length > 0 && (
+          <section className="mt-7 max-w-3xl border-t border-line pt-5 dark:border-line-dark" aria-labelledby="category-usage-heading">
+            <h2 id="category-usage-heading" className="text-base font-medium">{guide.usageHeading}</h2>
+            <ul className="mt-3 grid gap-3 text-sm leading-7 text-muted dark:text-muted-dark sm:grid-cols-2">
+              {guide.usageTips.map((tip) => <li key={tip}>{tip}</li>)}
+            </ul>
+          </section>
+        )}
         <p className="mt-4 max-w-2xl text-sm leading-7 text-muted dark:text-muted-dark">
           {messages.emotionPageBody(categoryEntries.length)}
         </p>
