@@ -1,4 +1,4 @@
-import { ExternalLink } from 'lucide-react';
+import { ExternalLink, Heart } from 'lucide-react';
 import { trackEvent } from '../lib/analytics/umami.js';
 import { useArchiveLinks } from '../lib/archiveNavigation.js';
 import PronunciationButton from './PronunciationButton.jsx';
@@ -9,7 +9,7 @@ const categoryNames = {
   fr: { 成语: 'Expression', 典故: 'Allusion', 文化词汇: 'Terme culturel' },
 };
 
-export default function ExpressionCard({ entry, locale, messages }) {
+export default function ExpressionCard({ entry, locale, messages, saved = false, onToggleFavorite }) {
   const selected = entry.content[locale];
   const example = selected.example || entry.content.zh.example;
 
@@ -23,12 +23,14 @@ export default function ExpressionCard({ entry, locale, messages }) {
         example={example}
         locale={locale}
         messages={messages}
+        saved={saved}
+        onToggleFavorite={onToggleFavorite}
       />
     </article>
   );
 }
 
-function ReadCard({ entry, example, locale, messages }) {
+function ReadCard({ entry, example, locale, messages, saved, onToggleFavorite }) {
   const { emotionLink, wordLink } = useArchiveLinks();
   const emotions = entry.editable.emotions.filter((emotion) => emotion !== entry.category);
   return (
@@ -60,6 +62,22 @@ function ReadCard({ entry, example, locale, messages }) {
               </a>
             </h3>
             <PronunciationButton key={entry.id} entry={entry} messages={messages} />
+            {entry.category === '成语' && (
+              <button
+                type="button"
+                className={`inline-flex min-h-11 min-w-11 items-center justify-center rounded-full border transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent dark:focus-visible:outline-accent-soft ${
+                  saved
+                    ? 'border-accent bg-accent/10 text-accent dark:border-accent-soft dark:text-accent-soft'
+                    : 'border-line text-muted hover:border-accent hover:text-accent dark:border-line-dark dark:text-muted-dark dark:hover:border-accent-soft dark:hover:text-accent-soft'
+                }`}
+                aria-label={saved ? messages.removeFlashcardLabel(entry.editable.term) : messages.addFlashcardLabel(entry.editable.term)}
+                aria-pressed={saved}
+                onClick={() => onToggleFavorite?.(entry)}
+              >
+                <Heart size={18} fill={saved ? 'currentColor' : 'none'} aria-hidden="true" />
+                <span className="sr-only">{saved ? messages.removeFlashcard : messages.addFlashcard}</span>
+              </button>
+            )}
           </div>
         </div>
       </div>

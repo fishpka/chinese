@@ -3,7 +3,7 @@ import { Play, Square } from 'lucide-react';
 
 let activePlayback;
 
-export default function PronunciationButton({ entry, messages }) {
+export default function PronunciationButton({ entry, messages, onPlay }) {
   const term = entry.editable.term;
   const playbackRef = useRef(null);
   const [status, setStatus] = useState('idle');
@@ -58,6 +58,7 @@ export default function PronunciationButton({ entry, messages }) {
     playbackRef.current = playback;
     activePlayback = playback;
     setStatus('playing');
+    onPlay?.();
     try {
       synthesis.speak(utterance);
     } catch {

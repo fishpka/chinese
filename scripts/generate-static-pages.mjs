@@ -122,6 +122,12 @@ try {
     content: renderArchive(entries, '/chinese/'), seed: bootstrap(entries.slice(0, 24), { archiveUrl: `/chinese/${archiveFile}` }),
     schema: { '@context': 'https://schema.org', '@type': 'WebSite', name: siteName, url: siteUrl, description: homeDescription, inLanguage: 'zh-Hans' },
   });
+  await writePage(new URL('review/', siteUrl).href, {
+    title: '每日复习｜中文语境', description: '使用间隔重复复习已收藏的中文成语。',
+    url: null, schema: null, pageType: 'review', noindex: true,
+    content: renderArchive(entries.slice(0, 24), '/chinese/review/'),
+    seed: bootstrap(entries.slice(0, 24), { archiveUrl: `/chinese/${archiveFile}` }),
+  });
   await writeFile(path.join(dist, '404.html'), renderPage({ title: '找不到页面｜中文语境', description: '找不到这个网址，请返回中文语境词库。',
     url: null, schema: null, pageType: 'excluded', noindex: true, content: `<main><h1>找不到页面</h1>${link(siteUrl, '返回中文语境首页')}</main>` }));
   await mkdir('.seo', { recursive: true });

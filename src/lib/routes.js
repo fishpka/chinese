@@ -47,3 +47,7 @@ export function emotionPath(category) {
 export function homePath() {
   return `${siteBase}/`;
 }
+
+export function reviewPath() {
+  return `${siteBase}/review/`;
+}

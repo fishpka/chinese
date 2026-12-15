@@ -4,7 +4,7 @@ import { useArchiveLinks } from '../lib/archiveNavigation.js';
 import ThemeToggle from './ThemeToggle.jsx';
 
 export default function Header({ locale, messages, theme, onLocaleChange, onThemeToggle }) {
-  const { homeLink } = useArchiveLinks();
+  const { homeLink, reviewLink } = useArchiveLinks();
   return (
     <header
       className="site-header sticky top-0 z-30 border-b border-line bg-canvas/90 backdrop-blur-xl dark:border-line-dark dark:bg-night/88"
@@ -43,6 +43,13 @@ export default function Header({ locale, messages, theme, onLocaleChange, onThem
             >
               {messages.navAbout}
             </a>
+            <a
+              className="ink-link transition-colors hover:text-ink dark:hover:text-moon"
+              href={reviewLink()}
+              onClick={() => trackEvent('nav_anchor_click', { target: 'daily_review' })}
+            >
+              {messages.navDailyReview}
+            </a>
           </nav>
           <div className="locale-switcher hidden items-center border border-line dark:border-line-dark sm:flex" aria-label="Language">
             {locales.map((option) => (
@@ -64,20 +71,29 @@ export default function Header({ locale, messages, theme, onLocaleChange, onThem
           <ThemeToggle theme={theme} messages={messages} onToggle={onThemeToggle} />
         </div>
       </div>
-      <div className="flex justify-center gap-1 border-t border-line px-5 py-2 dark:border-line-dark sm:hidden" aria-label="Language">
-        {locales.map((option) => (
-          <button
-            key={option.id}
-            type="button"
-            className={`px-4 py-1.5 text-xs ${
-              locale === option.id ? 'text-accent dark:text-accent-soft' : 'text-muted dark:text-muted-dark'
-            }`}
-            aria-pressed={locale === option.id}
-            onClick={() => onLocaleChange(option.id)}
-          >
-            {option.label}
-          </button>
-        ))}
+      <div className="flex items-center justify-center gap-1 border-t border-line px-2 py-1.5 dark:border-line-dark sm:hidden">
+        <a
+          className="inline-flex min-h-11 items-center px-2 text-xs text-accent dark:text-accent-soft"
+          href={reviewLink()}
+          onClick={() => trackEvent('nav_anchor_click', { target: 'daily_review' })}
+        >
+          {messages.navDailyReview}
+        </a>
+        <div className="flex items-center gap-0.5" aria-label="Language">
+          {locales.map((option) => (
+            <button
+              key={option.id}
+              type="button"
+              className={`min-h-11 min-w-11 px-2 text-xs ${
+                locale === option.id ? 'text-accent dark:text-accent-soft' : 'text-muted dark:text-muted-dark'
+              }`}
+              aria-pressed={locale === option.id}
+              onClick={() => onLocaleChange(option.id)}
+            >
+              {option.label}
+            </button>
+          ))}
+        </div>
       </div>
     </header>
   );

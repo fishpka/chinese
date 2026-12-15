@@ -16,6 +16,8 @@ import { getMillisecondsUntilNextTaipeiMidnight, getTaipeiDateKey, selectDailyEn
 import { localeFromQuery, siteBase, unslugify } from './lib/routes.js';
 import { ArchiveNavigation, archiveSearchParams } from './lib/archiveNavigation.js';
 import { legacyEmotionRouteTargets } from './data/legacyRouteTargets.js';
+import DailyReviewPage from './components/DailyReviewPage.jsx';
+import { useFlashcardStore } from './lib/flashcards/useFlashcardStore.js';
 
 const pageSize = 24;
 const autocompleteLimit = 8;
@@ -24,6 +26,7 @@ function getRoute(pathname) {
   const [section, slug] = relativePath.split('/');
 
   if (section === 'word' && slug) return { type: 'word', value: unslugify(slug) };
+  if (section === 'review') return { type: 'review' };
   if (section === 'emotion' && slug) {
     const value = unslugify(slug);
     return { type: 'emotion', value: legacyEmotionRouteTargets[value] || value };
@@ -60,6 +63,7 @@ export default function App({ initialDatabase, initialPathname, initialLocale, a
   const [randomWordsRefreshIndex, setRandomWordsRefreshIndex] = useState(0);
   const [database, setDatabase] = useState(() => initialDatabase ? { loading: false, ...initialDatabase } : { source: 'Chinese-teaching.txt', total: 0, entries: [], loading: true });
   const { theme, toggleTheme } = useTheme();
+  const flashcards = useFlashcardStore();
   const messages = copy[locale];
   const route = useMemo(() => getRoute(pathname), [pathname]);
   const results = useMemo(
@@ -228,6 +232,13 @@ export default function App({ initialDatabase, initialPathname, initialLocale, a
     setRandomWordsRefreshIndex((index) => index + 1);
   }
 
+  async function handleToggleFavorite(entry) {
+    const result = await flashcards.toggleSaved(entry);
+    if (result.changed) {
+      trackEvent(result.saved ? 'add_flashcard' : 'remove_flashcard', { idiom_id: result.id });
+    }
+  }
+
   return (
     <ArchiveNavigation.Provider value={navigation}>
     <div className="min-h-screen text-ink dark:text-moon">
@@ -239,7 +250,24 @@ export default function App({ initialDatabase, initialPathname, initialLocale, a
         onThemeToggle={handleThemeToggle}
       />
       <main id="main-content">
-        {route.type === 'word' && routedEntry ? (
+        {route.type === 'review' ? (
+          database.loading ? (
+            <p className="mx-auto my-20 text-sm text-muted dark:text-muted-dark" role="status">{messages.loading}</p>
+          ) : database.error ? (
+            <p className="mx-auto my-20 text-sm text-muted dark:text-muted-dark" role="status">{messages.archiveError}</p>
+          ) : (
+            <DailyReviewPage
+              entries={database.entries}
+              locale={locale}
+              messages={messages}
+              store={flashcards.store}
+              storageWarning={flashcards.storageWarning}
+              toggleSaved={flashcards.toggleSaved}
+              startReview={flashcards.startReview}
+              submitRating={flashcards.submitRating}
+            />
+          )
+        ) : route.type === 'word' && routedEntry ? (
           <WordPage entry={routedEntry} entries={database.entries} locale={locale} messages={messages} connections={database.connections} />
         ) : route.type === 'emotion' ? (
           <EmotionPage category={route.value} entries={database.entries} locale={locale} messages={messages} />
@@ -284,6 +312,8 @@ export default function App({ initialDatabase, initialPathname, initialLocale, a
                     entry={entry}
                     locale={locale}
                     messages={messages}
+                    saved={flashcards.getSavedStatus(entry)}
+                    onToggleFavorite={handleToggleFavorite}
                   />
                 ))}
               </div>

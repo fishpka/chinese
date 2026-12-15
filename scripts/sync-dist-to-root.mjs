@@ -14,6 +14,7 @@ const pathsToReplace = [
   'logo.png',
   'ogimage.jpg',
   'robots.txt',
+  'review',
   'sitemap.xml',
   'word',
 ];
