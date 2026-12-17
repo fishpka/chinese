@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ArrowLeft, Check, Clock3, Heart, RotateCcw } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Check, Clock3, Heart, RotateCcw } from 'lucide-react';
 import { Rating } from 'ts-fsrs';
 import { getTaipeiDateKey } from '../lib/dailyWord.js';
 import { trackEvent } from '../lib/analytics/umami.js';
@@ -267,6 +267,28 @@ export default function DailyReviewPage({
                 <p>{messages.noFlashcardsHint}</p>
               </div>
             )}
+          </section>
+
+          <section className="review-save-guide" aria-labelledby="review-save-guide-title">
+            <header className="review-save-guide__header">
+              <div>
+                <p className="label">{messages.saveGuideEyebrow}</p>
+                <h2 id="review-save-guide-title">{messages.saveGuideTitle}</h2>
+                <p>{messages.saveGuideIntro}</p>
+              </div>
+              <span className="review-save-guide__icon" aria-hidden="true"><Heart size={22} /></span>
+            </header>
+            <ol className="review-save-guide__steps">
+              {messages.saveGuideSteps.map((step, index) => (
+                <li key={step.title}>
+                  <span className="review-save-guide__number">{String(index + 1).padStart(2, '0')}</span>
+                  <div><h3>{step.title}</h3><p>{step.body}</p></div>
+                </li>
+              ))}
+            </ol>
+            <a className="review-save-guide__link" href={homeLink('#explore')}>
+              {messages.saveGuideCta}<ArrowRight size={17} aria-hidden="true" />
+            </a>
           </section>
         </>
       )}
