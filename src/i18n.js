@@ -136,6 +136,9 @@ export const copy = {
     playPronunciation: (term) => `播放发音：${term}`,
     stopPronunciation: (term) => `停止播放：${term}`,
     pronunciationUnavailable: '目前无法播放中文发音。',
+    shareWord: '分享词语',
+    shareCopied: '已复制词条链接，可以分享给朋友。',
+    shareUnavailable: '无法复制链接，请从浏览器网址列复制。',
   },
   en: {
     brandSubtitle: 'Chinese Nuance Archive',
@@ -260,6 +263,9 @@ export const copy = {
     playPronunciation: (term) => `Play pronunciation of ${term}`,
     stopPronunciation: (term) => `Stop pronunciation of ${term}`,
     pronunciationUnavailable: 'Chinese pronunciation is currently unavailable.',
+    shareWord: 'Share this word',
+    shareCopied: 'Link copied. Share it with a friend.',
+    shareUnavailable: 'Could not copy the link. Copy the page URL from your browser.',
   },
   fr: {
     brandSubtitle: 'Archives des nuances chinoises',
@@ -384,5 +390,8 @@ export const copy = {
     playPronunciation: (term) => `Écouter la prononciation de ${term}`,
     stopPronunciation: (term) => `Arrêter la prononciation de ${term}`,
     pronunciationUnavailable: 'La prononciation en chinois est actuellement indisponible.',
+    shareWord: 'Partager ce mot',
+    shareCopied: 'Lien copié. Partagez-le avec un ami.',
+    shareUnavailable: 'Impossible de copier le lien. Copiez l’URL de la page.',
   },
 };

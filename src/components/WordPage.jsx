@@ -1,4 +1,5 @@
-import { Network, Tags } from 'lucide-react';
+import { Network, Share2, Tags } from 'lucide-react';
+import { useState } from 'react';
 import { trackEvent } from '../lib/analytics/umami.js';
 import { useArchiveLinks } from '../lib/archiveNavigation.js';
 import { getWordConnections } from '../lib/relatedEntries.js';
@@ -12,6 +13,35 @@ export default function WordPage({ entry, entries, locale, messages, connections
   const example = selected.example || entry.content.zh.example;
   const { related, sameEmotion, compared } = connections || getWordConnections(entry, entries);
   const usage = entry.editable.scenario;
+  const [shareStatus, setShareStatus] = useState('');
+
+  async function shareWord() {
+    const url = window.location.href;
+    const shareData = {
+      title: `${entry.editable.term}｜${messages.archive}`,
+      text: selected.description,
+      url,
+    };
+
+    if (typeof navigator.share === 'function') {
+      try {
+        await navigator.share(shareData);
+        trackEvent('word_share', { method: 'native', category: entry.category, locale });
+        setShareStatus('');
+        return;
+      } catch (error) {
+        if (error?.name === 'AbortError') return;
+      }
+    }
+
+    try {
+      await navigator.clipboard.writeText(url);
+      trackEvent('word_share', { method: 'copy', category: entry.category, locale });
+      setShareStatus(messages.shareCopied);
+    } catch {
+      setShareStatus(messages.shareUnavailable);
+    }
+  }
 
   return (
     <article className="mx-auto max-w-7xl px-5 py-10 sm:px-8 lg:px-12 lg:py-14">
@@ -20,10 +50,19 @@ export default function WordPage({ entry, entries, locale, messages, connections
       <section data-category={entry.category} className="archive-card archive-card--accent mt-8 p-6 sm:p-8 lg:grid lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:gap-12">
         <div>
           <p className="label">{messages.wordPageLabel}</p>
-          <div className="mt-4 flex flex-wrap items-center gap-4">
+          <div className="mt-4 flex flex-wrap items-center gap-3">
             <h1 className="text-5xl font-medium tracking-tight sm:text-6xl">{entry.editable.term}</h1>
             <PronunciationButton key={entry.id} entry={entry} messages={messages} />
+            <button
+              type="button"
+              className="inline-flex min-h-11 items-center gap-2 rounded-full border border-line bg-paper px-3 text-sm font-medium text-ink transition-colors hover:border-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent dark:border-line-dark dark:bg-panel dark:text-moon dark:hover:border-accent-soft dark:focus-visible:outline-accent-soft"
+              onClick={shareWord}
+            >
+              <Share2 size={16} aria-hidden="true" />
+              {messages.shareWord}
+            </button>
           </div>
+          <p className="mt-2 min-h-5 text-xs text-muted dark:text-muted-dark" role="status" aria-live="polite">{shareStatus}</p>
           <div className="mt-5 flex flex-wrap gap-2">
             {[...new Set([entry.category, ...entry.editable.emotions])].map((emotion) => (
               <a
