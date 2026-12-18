@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, Check, Clock3, Heart, RotateCcw } from 'lucide-react';
 import { Rating } from 'ts-fsrs';
 import { getTaipeiDateKey } from '../lib/dailyWord.js';
+import { reviewMetrics } from '../lib/analytics/review.js';
 import { trackEvent } from '../lib/analytics/umami.js';
 import { getDailyReviewCounts, getFlashcardId } from '../lib/flashcards/storage.js';
 import { previewIntervals } from '../lib/flashcards/fsrs.js';
@@ -94,6 +95,29 @@ export default function DailyReviewPage({
     ? Math.max(0, new Date(currentQueueItem.dueAt).getTime() - clockNow)
     : 0;
 
+  const revealed = useRef(false);
+  useEffect(() => {
+    if (!reviewing || !currentQueueItem) return;
+    function onHide() {
+      const waiting = Date.parse(currentQueueItem.dueAt) > Date.now();
+      trackEvent('review_interrupt', {
+        ...reviewMetrics(session), reason: 'pagehide',
+        stage: waiting ? 'waiting' : revealed.current ? 'revealed' : 'question',
+      });
+    }
+    window.addEventListener('pagehide', onHide);
+    return () => window.removeEventListener('pagehide', onHide);
+  }, [reviewing, session, currentQueueItem]);
+
+  function handlePause() {
+    trackEvent('review_interrupt', {
+      ...reviewMetrics(session), reason: 'pause',
+      stage: waitMilliseconds > 0 ? 'waiting' : revealed.current ? 'revealed' : 'question',
+    });
+    revealed.current = false;
+    setReviewing(false);
+  }
+
   async function handleStartReview() {
     setIsStarting(true);
     setHasReviewError(false);
@@ -102,7 +126,7 @@ export default function DailyReviewPage({
       if (!result.session) return;
       setComplete(null);
       setReviewing(true);
-      trackEvent('review_start', { card_count: result.session.totalCards });
+      trackEvent(result.resumed ? 'review_resume' : 'review_start', reviewMetrics(result.session));
     } catch {
       setHasReviewError(true);
     } finally {
@@ -123,7 +147,10 @@ export default function DailyReviewPage({
     try {
       const result = await submitRating(currentQueueItem.id, rating);
       if (!result) return;
+      revealed.current = false;
       trackEvent('review_answer', {
+        ...reviewMetrics(result.session),
+        is_retry: currentQueueItem.retries > 0,
         rating: rating.toLowerCase(),
         card_state: result.state,
         idiom_id: currentQueueItem.id,
@@ -143,7 +170,7 @@ export default function DailyReviewPage({
           todayCompleted: result.todayCompleted,
         });
         setReviewing(false);
-        trackEvent('review_complete', { reviewed_count: result.session.completedIds.length });
+        trackEvent('review_complete', reviewMetrics(result.session));
       }
     } catch {
       setHasReviewError(true);
@@ -153,6 +180,7 @@ export default function DailyReviewPage({
   }
 
   function handleReveal() {
+    revealed.current = true;
     trackEvent('reveal_answer', { idiom_id: currentCardId });
   }
 
@@ -169,7 +197,7 @@ export default function DailyReviewPage({
             milliseconds={waitMilliseconds}
             locale={locale}
             messages={messages}
-            onPause={() => setReviewing(false)}
+            onPause={handlePause}
           />
         ) : <ReviewSession
           key={`${currentCardId}:${session.reviewCount}`}
@@ -182,7 +210,7 @@ export default function DailyReviewPage({
           submitting={isSubmitting}
           onReveal={handleReveal}
           onRating={handleRating}
-          onPause={() => { setReviewing(false); }}
+          onPause={handlePause}
         />
       ) : complete ? (
         <CompletionView

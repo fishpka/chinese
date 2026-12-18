@@ -1,3 +1,4 @@
+import { reviewMetrics } from "../src/lib/analytics/review.js";
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { getTaipeiDateKey } from '../src/lib/dailyWord.js';
@@ -206,4 +207,19 @@ test('due checks use absolute instants across Taipei midnight', async () => {
 test('pinyin output includes tone marks for review cards', async () => {
   const { pinyin } = await import('pinyin-pro');
   assert.equal(pinyin('画龙点睛'), 'huà lóng diǎn jīng');
+});
+
+test('review metrics distinguish retries from completed cards', () => {
+  const start = {
+    queue: [{ id: 'a', retries: 0 }], totalCards: 1, completedIds: [],
+    ratingCounts: {}, reviewCount: 0,
+  };
+  assert.equal(reviewMetrics(start).self_recall_pct, undefined);
+  const retry = advanceReviewSession(start, 'Again');
+  assert.equal(reviewMetrics(retry).reviewed_count, 0);
+  assert.equal(reviewMetrics(retry).self_recall_pct, 0);
+  assert.deepEqual(reviewMetrics(advanceReviewSession(retry, 'Good')), {
+    card_count: 1, reviewed_count: 1, answer_count: 2, remaining_count: 0,
+    again_count: 1, self_recall_pct: 50,
+  });
 });

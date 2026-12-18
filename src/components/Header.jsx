@@ -32,21 +32,21 @@ export default function Header({ locale, messages, theme, onLocaleChange, onThem
             <a
               className="ink-link transition-colors hover:text-ink dark:hover:text-moon"
               href={homeLink('#explore')}
-              onClick={() => trackEvent('nav_anchor_click', { target: 'explore' })}
+              onClick={() => trackEvent('nav_anchor_click', { target: 'explore', location: 'main', link_type: 'anchor', anchor_id: 'explore' })}
             >
               {messages.navExplore}
             </a>
             <a
               className="ink-link transition-colors hover:text-ink dark:hover:text-moon"
               href={homeLink('#method')}
-              onClick={() => trackEvent('nav_anchor_click', { target: 'method' })}
+              onClick={() => trackEvent('nav_anchor_click', { target: 'method', location: 'main', link_type: 'anchor', anchor_id: 'method' })}
             >
               {messages.navAbout}
             </a>
             <a
               className="ink-link transition-colors hover:text-ink dark:hover:text-moon"
               href={reviewLink()}
-              onClick={() => trackEvent('nav_anchor_click', { target: 'daily_review' })}
+              onClick={() => trackEvent('nav_anchor_click', { target: 'daily_review', location: 'main', link_type: 'route' })}
             >
               {messages.navDailyReview}
             </a>
@@ -71,15 +71,15 @@ export default function Header({ locale, messages, theme, onLocaleChange, onThem
           <ThemeToggle theme={theme} messages={messages} onToggle={onThemeToggle} />
         </div>
       </div>
-      <div className="flex items-center justify-center gap-1 border-t border-line px-2 py-1.5 dark:border-line-dark sm:hidden">
+      <div className="flex items-center justify-center gap-1 border-t border-line px-2 py-1.5 dark:border-line-dark md:hidden">
         <a
           className="inline-flex min-h-11 items-center px-2 text-xs text-accent dark:text-accent-soft"
           href={reviewLink()}
-          onClick={() => trackEvent('nav_anchor_click', { target: 'daily_review' })}
+          onClick={() => trackEvent('nav_anchor_click', { target: 'daily_review', location: 'compact', link_type: 'route' })}
         >
           {messages.navDailyReview}
         </a>
-        <div className="flex items-center gap-0.5" aria-label="Language">
+        <div className="flex items-center gap-0.5 sm:hidden" aria-label="Language">
           {locales.map((option) => (
             <button
               key={option.id}

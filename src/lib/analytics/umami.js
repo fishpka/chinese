@@ -3,7 +3,18 @@ const SCRIPT_SRC = import.meta.env.VITE_UMAMI_SCRIPT_SRC?.trim() || 'https://clo
 const HOST_URL = import.meta.env.VITE_UMAMI_HOST_URL?.trim() || '';
 let scriptLoadStarted = false;
 
+function excluded() {
+  if (import.meta.env.DEV || typeof window === 'undefined') return true;
+  if (['localhost', '127.0.0.1', '[::1]'].includes(window.location?.hostname)) return true;
+  try {
+    return window.localStorage?.getItem('chinese:analytics:exclude') === '1';
+  } catch {
+    return false;
+  }
+}
+
 export function ensureUmamiScript() {
+  if (excluded()) return false;
   if (typeof document === 'undefined' || !WEBSITE_ID || !SCRIPT_SRC) return false;
   if (scriptLoadStarted || document.querySelector('script[data-website-id][data-umami-managed="true"]')) return true;
 
@@ -22,7 +33,7 @@ export function ensureUmamiScript() {
 }
 
 function getUmami() {
-  ensureUmamiScript();
+  if (!ensureUmamiScript()) return undefined;
   return typeof window !== 'undefined' ? window.umami : undefined;
 }
 
@@ -34,6 +45,10 @@ export function trackEvent(name, data = {}) {
   const tracker = getUmami();
   if (typeof tracker?.track !== 'function') return false;
 
-  tracker.track(name, data);
-  return true;
+  try {
+    tracker.track(name, data)?.catch?.(() => {});
+    return true;
+  } catch {
+    return false;
+  }
 }

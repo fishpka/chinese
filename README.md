@@ -86,3 +86,16 @@ Parser 修正已確認的截斷詞名，排除社群宣傳、非教學句子及�
 `src/index.html` CSP 的 script-src 允許 cloud.umami.is，connect-src 允許 gateway.umami.is；Cloud 追蹤請求送至 https://gateway.umami.is/api/send 。更換代管來源時需同步調整 CSP。
 
 部署後以 Network 確認 script 與 /api/send 成功，再操作導覽並對照 Umami Realtime。自動檢查使用 mock，不污染正式流量，也不能證明正式收件成功。廣告阻擋或停用追蹤可能影響數據。不要將 dashboard API secret 放入前端環境變數。
+
+## Umami 分析
+
+固定同一時區與日期區間，在 Overview 分別記錄 Visitors（不重複訪客估計）、Visits（造訪）、Devices、Channels、Referrers。在 UTM 查看 Source、Medium。未標記的來源保留為未知。外部推廣連結可使用 `?utm_source=newsletter&utm_medium=email`。
+
+開發模式與本機回環網址停用追蹤。正式站測試前，在該網域的瀏覽器主控台執行 `localStorage.setItem('chinese:analytics:exclude', '1'); location.reload()`，重新載入後才開始測試。恢復時執行 `localStorage.removeItem('chinese:analytics:exclude'); location.reload()`。設定僅適用該瀏覽器與網域，無法回溯排除舊資料。
+
+在 Events → Properties 查看以下事件。
+
+- `nav_anchor_click` 依 target 拆分 explore、method 與 daily_review。前兩者提供 anchor_id，後者是獨立頁面。location 區分 main 與 compact。搭配 Sessions 查同次造訪是否重複點擊及後續有無開始複習。
+- `review_start` 計新輪次，主動續做記為 `review_resume`。重新載入自動還原不計新輪次。
+- `review_answer`、`review_complete`、`review_interrupt` 均記錄本輪總卡數、完成卡數、含重答的作答數、剩餘卡數與 Again 次數。self_recall_pct 為非 Again 作答占比，含 Hard，尚未作答時省略。每筆都是累計快照，請勿加總各題快照。
+- 中斷原因分為 pause 與 pagehide，stage 區分看題、已翻面和等待重答。離頁事件可能漏送，也可能之後返回，不能直接視為放棄。

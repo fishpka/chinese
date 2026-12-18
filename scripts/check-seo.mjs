@@ -22,7 +22,8 @@ const emotionAliasTargets = new Map(Object.entries(legacyEmotionRouteTargets)
   .filter(([legacy, target]) => legacy !== target)
   .map(([legacy, target]) => [emotionUrl(legacy), emotionUrl(target)]));
 for (const [legacy, target] of emotionAliasTargets) aliasTargets.set(legacy, target);
-const allUrls = new Set([...canonicalUrls, ...aliasTargets.keys(), ...emotionAliasTargets.keys(), ...excludedUrls, ...legacyTerms.map(wordUrl)]);
+const reviewUrl = new URL("review/", siteUrl).href;
+const allUrls = new Set([reviewUrl, ...canonicalUrls, ...aliasTargets.keys(), ...emotionAliasTargets.keys(), ...excludedUrls, ...legacyTerms.map(wordUrl)]);
 const sitemap = await readFile('sitemap.xml', 'utf8');
 const unescape = (text) => text.replaceAll('&amp;', '&').replaceAll('&quot;', '"').replaceAll('&#39;', "'").replaceAll('&lt;', '<').replaceAll('&gt;', '>');
 const urls = [...sitemap.matchAll(/<loc>(.*?)<\/loc>/g)].map((match) => unescape(match[1]));
@@ -110,7 +111,7 @@ for (const [url, html] of docs) {
     const bare = target.origin + target.pathname;
     if (tag === 'a') {
       anchorCount++;
-      assert(canonicalUrls.has(bare), `${file}: internal anchor must target a canonical route: ${bare}`);
+      assert(bare === reviewUrl || canonicalUrls.has(bare), `${file}: internal anchor must target a canonical route: ${bare}`);
       if (target.hash) {
         const targetHtml = pages.get(bare);
         assert(targetHtml.includes(`id="${decodeURIComponent(target.hash.slice(1))}"`), `${file}: broken fragment ${target.href}`);
@@ -177,5 +178,11 @@ assert.notEqual(scripts[0].dataset.autoPageview, 'false');
 let calls = 0; window.umami = { track() { calls++; } };
 assert(api.trackEvent('test')); assert.equal(calls, 1);
 scripts[0].listeners.error(); api.ensureUmamiScript(); assert.equal(scripts.length, 2);
+for (const browser of [{ location: { hostname: 'localhost' } }, { localStorage: { getItem: () => '1' } }]) {
+  const excluded = vm.runInNewContext(`${analytics}; ({ ensureUmamiScript, trackEvent })`, { document, window: { ...browser, umami: window.umami } });
+  assert.equal(excluded.ensureUmamiScript(), false);
+  assert.equal(excluded.trackEvent('test'), false);
+}
+assert.equal(calls, 1);
 assert(!(await readFile('src/App.jsx', 'utf8')).includes('trackPageView('), 'Manual effect duplicates automatic SPA pageviews');
 console.log(`SEO checks passed: ${urls.length} canonical URLs, ${aliases.length} alias URLs, ${excluded.length} noindex records, ${anchorCount} anchors, original teaching content, base paths and mocked Umami`);
