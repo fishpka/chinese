@@ -1,6 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { Play, Square } from 'lucide-react';
 
+// MP3 copy of voice.m4a, bundled so playback needs no separate media request.
+import recordingUrl from '../voice.mp3?inline';
+
 let activePlayback;
 
 export default function PronunciationButton({ entry, messages, onPlay }) {
@@ -12,7 +15,7 @@ export default function PronunciationButton({ entry, messages, onPlay }) {
     const playback = playbackRef.current;
     if (playback && activePlayback === playback) {
       activePlayback = undefined;
-      playback.synthesis.cancel();
+      playback.audio.pause();
     }
     playbackRef.current = null;
   }, [term]);
@@ -20,47 +23,36 @@ export default function PronunciationButton({ entry, messages, onPlay }) {
   if (entry.category !== '成语') return null;
 
   function togglePlayback() {
-    const synthesis = window.speechSynthesis;
-    if (!synthesis || !window.SpeechSynthesisUtterance) {
-      setStatus('unavailable');
-      return;
-    }
-
     const previous = activePlayback;
     if (previous) {
+      previous.audio.pause();
       previous.finish('idle');
-      previous.synthesis.cancel();
       if (previous === playbackRef.current) return;
     }
 
-    const utterance = new window.SpeechSynthesisUtterance(term);
-    const voices = synthesis.getVoices();
-    const voice = voices.find(({ lang }) => /^zh(?:-hant)?-tw$/i.test(lang))
-      || voices.find(({ lang }) => /^(?:zh(?:-(?:hans|hant))?(?:-(?:cn|sg))?|cmn(?:-.*)?)$/i.test(lang));
-    utterance.lang = voice?.lang || 'zh-CN';
-    if (voice) utterance.voice = voice;
-    utterance.rate = 0.85;
-
+    const audio = new Audio(recordingUrl);
     const playback = {
-      synthesis,
-      utterance,
+      audio,
       finish(nextStatus) {
         if (activePlayback !== playback) return;
         activePlayback = undefined;
         setStatus(nextStatus);
       },
     };
-    utterance.onend = () => playback.finish('idle');
-    utterance.onerror = ({ error }) => playback.finish(
-      error === 'canceled' || error === 'interrupted' ? 'idle' : 'unavailable',
-    );
+    audio.onended = () => playback.finish('idle');
+    audio.onerror = () => playback.finish('unavailable');
 
     playbackRef.current = playback;
     activePlayback = playback;
-    setStatus('playing');
-    onPlay?.();
+    audio.onplaying = () => {
+      audio.onplaying = null;
+      if (activePlayback === playback) {
+        setStatus('playing');
+        onPlay?.();
+      }
+    };
     try {
-      synthesis.speak(utterance);
+      audio.play().catch(() => playback.finish('unavailable'));
     } catch {
       playback.finish('unavailable');
     }
