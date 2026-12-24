@@ -16,9 +16,13 @@ export default function Header({ locale, messages, theme, onLocaleChange, onThem
           aria-label={messages.brandSubtitle}
           onClick={() => trackEvent('nav_home_click', { location: 'header_brand' })}
         >
-          <span className="seal-mark grid size-9 place-items-center text-base font-medium">
-            境
-          </span>
+          <img
+            src={`${import.meta.env.BASE_URL}brand-logo.jpg`}
+            alt=""
+            width="36"
+            height="36"
+            className="size-9 shrink-0 rounded-lg"
+          />
           <span>
             <span className="block text-base font-medium tracking-[0.3em]">语境</span>
             <span className="hidden text-[10px] tracking-[0.34em] text-muted dark:text-muted-dark sm:block">

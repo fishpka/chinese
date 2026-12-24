@@ -79,19 +79,6 @@
     box-shadow: 0 3px 16px #3727200d;
   }
 
-  .seal-mark {
-    border: 1px solid var(--color-accent);
-    background: var(--color-accent);
-    color: #f6edda;
-    box-shadow: inset 0 0 0 2px rgba(246, 237, 218, 0.22);
-  }
-
-  .dark .seal-mark {
-    border-color: var(--color-accent-soft);
-    background: #934e40;
-    color: var(--color-moon);
-  }
-
   .ink-link {
     position: relative;
     letter-spacing: 0.15em;

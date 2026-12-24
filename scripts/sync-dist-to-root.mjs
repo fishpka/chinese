@@ -8,6 +8,7 @@ const pathsToReplace = [
   '404.html',
   'assets',
   'emotion',
+  'brand-logo.jpg',
   'favicon.svg',
   'icons.svg',
   'index.html',
