@@ -11,7 +11,8 @@
     "deploy": "gh-pages -d dist",
     "lint": "eslint .",
     "test:flashcards": "node --test scripts/flashcards.test.mjs",
-    "preview": "vite preview",
+    "prepreview": "node scripts/prepare-preview.mjs",
+    "preview": "vite preview --outDir ../node_modules/.cache/chinese-preview",
     "check:seo": "node scripts/check-seo.mjs"
   },
   "dependencies": {
