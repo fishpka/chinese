@@ -13,6 +13,7 @@ const pathsToReplace = [
   'icons.svg',
   'index.html',
   'logo.png',
+  'noto-sans-license.txt',
   'ogimage.jpg',
   'robots.txt',
   'review',
