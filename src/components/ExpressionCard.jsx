@@ -49,7 +49,7 @@ function ReadCard({ entry, example, locale, messages, saved, onToggleFavorite })
             {categoryNames[locale][entry.category]}
           </a>
           <div className="flex basis-full flex-wrap items-center gap-3 sm:basis-auto">
-            <h3 className="text-3xl font-bold tracking-tight sm:text-4xl">
+            <h3 className="text-3xl tracking-tight sm:text-4xl">
               <a
                 className="transition-colors hover:text-accent dark:hover:text-accent-soft"
                 href={wordLink(entry.editable.term)}

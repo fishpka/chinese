@@ -51,7 +51,7 @@ export default function DailyWord({ entry, locale, messages, loading = false, on
               </span>
             </div>
             <div className="mt-3 flex flex-wrap items-baseline gap-x-4 gap-y-2">
-              <h2 className="text-[clamp(2rem,4vw,3rem)] font-medium tracking-tight">
+              <h2 className="text-[clamp(2rem,4vw,3rem)] tracking-tight">
                 {entry.editable.term}
               </h2>
               <span className="text-sm text-muted dark:text-muted-dark">

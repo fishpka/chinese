@@ -21,7 +21,7 @@ export default function CategoryLinks({ entries, locale }) {
 
   return (
     <section className="mt-8" aria-labelledby="categories-heading">
-      <h2 id="categories-heading" className="text-xl font-medium">{headings[locale] || headings.zh}</h2>
+      <h2 id="categories-heading" className="text-xl">{headings[locale] || headings.zh}</h2>
       <nav className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3" aria-labelledby="categories-heading">
         {categories.map((category) => (
           <a
@@ -30,7 +30,7 @@ export default function CategoryLinks({ entries, locale }) {
             className="group block border border-line bg-paper p-4 transition-colors hover:border-accent dark:border-line-dark dark:bg-panel dark:hover:border-accent-soft"
             onClick={() => trackEvent('topic_hub_click', { category, source: 'homepage' })}
           >
-            <span className="block font-medium text-ink group-hover:text-accent dark:text-moon dark:group-hover:text-accent-soft">
+            <span className="block text-ink group-hover:text-accent dark:text-moon dark:group-hover:text-accent-soft">
               {locale === 'zh' ? categoryGuides[category]?.heading || category : category}
             </span>
             {locale === 'zh' && categoryGuides[category]?.description && (

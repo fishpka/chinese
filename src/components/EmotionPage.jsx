@@ -31,11 +31,11 @@ export default function EmotionPage({ category, entries, locale, messages }) {
 
       <section className="archive-card archive-card--accent mt-8 p-6 sm:p-8" data-category={category}>
         <p className="label">{messages.emotionPageLabel}</p>
-        <h1 className="mt-4 text-5xl font-medium tracking-tight sm:text-6xl">{guide?.heading || category}</h1>
+        <h1 className="mt-4 text-5xl tracking-tight sm:text-6xl">{guide?.heading || category}</h1>
         {guide && <p className="mt-4 max-w-2xl leading-7">{guide.description}</p>}
         {guide?.usageTips?.length > 0 && (
           <section className="mt-7 max-w-3xl border-t border-line pt-5 dark:border-line-dark" aria-labelledby="category-usage-heading">
-            <h2 id="category-usage-heading" className="text-base font-medium">{guide.usageHeading}</h2>
+            <h2 id="category-usage-heading" className="text-base">{guide.usageHeading}</h2>
             <ul className="mt-3 grid gap-3 text-sm leading-7 text-muted dark:text-muted-dark sm:grid-cols-2">
               {guide.usageTips.map((tip) => <li key={tip}>{tip}</li>)}
             </ul>
@@ -63,7 +63,7 @@ export default function EmotionPage({ category, entries, locale, messages }) {
       </section>
 
       <section className="mt-10" aria-labelledby="category-words-heading">
-        <h2 id="category-words-heading" className="mb-5 text-xl font-medium">{category} — {messages.relatedWords}</h2>
+        <h2 id="category-words-heading" className="mb-5 text-xl">{category} — {messages.relatedWords}</h2>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {categoryEntries.map((entry) => (
           <article key={entry.id} className="archive-card archive-card--accent archive-card--interactive relative p-5" data-category={entry.category}>
@@ -74,7 +74,7 @@ export default function EmotionPage({ category, entries, locale, messages }) {
                 category,
               })}
             >
-              <span className="block text-xl font-medium text-ink dark:text-moon">{entry.editable.term}</span>
+              <span className="block text-xl text-ink dark:text-moon">{entry.editable.term}</span>
               <span className="mt-3 block text-sm leading-7 text-muted dark:text-muted-dark">
                 {entry.editable.scenario}
               </span>

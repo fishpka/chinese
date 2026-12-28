@@ -72,7 +72,7 @@ export default function PronunciationButton({ entry, messages, onPlay }) {
     <span className="inline-flex max-w-full flex-wrap items-center gap-2">
       <button
         type="button"
-        className="inline-flex min-h-11 max-w-full items-center gap-1.5 rounded-full border border-line bg-paper px-3 text-sm font-medium text-ink transition-colors hover:border-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent dark:border-line-dark dark:bg-panel dark:text-moon dark:hover:border-accent-soft dark:focus-visible:outline-accent-soft"
+        className="inline-flex min-h-11 max-w-full items-center gap-1.5 rounded-full border border-line bg-paper px-3 text-sm text-ink transition-colors hover:border-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent dark:border-line-dark dark:bg-panel dark:text-moon dark:hover:border-accent-soft dark:focus-visible:outline-accent-soft"
         aria-label={playing ? messages.stopPronunciation(term) : messages.playPronunciation(term)}
         onClick={togglePlayback}
       >

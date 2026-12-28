@@ -296,7 +296,7 @@ export default function App({ initialDatabase, initialPathname, initialLocale, a
               <div id="results-heading" tabIndex={-1} className="scroll-mt-28 mt-12 flex items-end justify-between border-b border-line pb-5 dark:border-line-dark">
                 <div>
                   <p className="label">{messages.entries}</p>
-                  <h2 className="mt-3 text-2xl font-medium tracking-tight sm:text-3xl">
+                  <h2 className="mt-3 text-2xl tracking-tight sm:text-3xl">
                     {messages.results(query)}
                   </h2>
                 </div>
@@ -353,7 +353,7 @@ export default function App({ initialDatabase, initialPathname, initialLocale, a
                 <div
                   className="search-empty mt-8 border border-line bg-paper px-7 py-16 text-center dark:border-line-dark dark:bg-panel"
                 >
-                  <p className="text-xl font-medium">{messages.emptyTitle}</p>
+                  <p className="text-xl">{messages.emptyTitle}</p>
                   <p className="mx-auto mt-3 max-w-md text-sm leading-7 text-muted dark:text-muted-dark">
                     {messages.emptyBody}
                   </p>

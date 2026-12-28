@@ -24,7 +24,7 @@ export default function Header({ locale, messages, theme, onLocaleChange, onThem
             className="size-9 shrink-0 rounded-lg"
           />
           <span>
-            <span className="block text-base font-medium tracking-[0.3em]">语境</span>
+            <span className="block text-base tracking-[0.3em]">语境</span>
             <span className="hidden text-[10px] tracking-[0.34em] text-muted dark:text-muted-dark sm:block">
               {messages.brandSubtitle}
             </span>

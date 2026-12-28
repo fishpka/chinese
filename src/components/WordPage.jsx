@@ -51,11 +51,11 @@ export default function WordPage({ entry, entries, locale, messages, connections
         <div>
           <p className="label">{messages.wordPageLabel}</p>
           <div className="mt-4 flex flex-wrap items-center gap-3">
-            <h1 className="text-5xl font-medium tracking-tight sm:text-6xl">{entry.editable.term}</h1>
+            <h1 className="text-5xl tracking-tight sm:text-6xl">{entry.editable.term}</h1>
             <PronunciationButton key={entry.id} entry={entry} messages={messages} />
             <button
               type="button"
-              className="inline-flex min-h-11 items-center gap-2 rounded-full border border-line bg-paper px-3 text-sm font-medium text-ink transition-colors hover:border-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent dark:border-line-dark dark:bg-panel dark:text-moon dark:hover:border-accent-soft dark:focus-visible:outline-accent-soft"
+              className="inline-flex min-h-11 items-center gap-2 rounded-full border border-line bg-paper px-3 text-sm text-ink transition-colors hover:border-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent dark:border-line-dark dark:bg-panel dark:text-moon dark:hover:border-accent-soft dark:focus-visible:outline-accent-soft"
               onClick={shareWord}
             >
               <Share2 size={16} aria-hidden="true" />
@@ -91,11 +91,11 @@ export default function WordPage({ entry, entries, locale, messages, connections
 
       {compared.length > 1 && (
         <section className="mt-10" aria-labelledby="word-comparison-heading">
-          <h2 id="word-comparison-heading" className="text-xl font-medium">{messages.compareUsage}</h2>
+          <h2 id="word-comparison-heading" className="text-xl">{messages.compareUsage}</h2>
           <dl className="mt-4 grid gap-3 sm:grid-cols-3">
             {compared.map((comparison) => (
               <div key={comparison.term} className={`archive-card p-4 ${comparison.term === entry.term ? 'archive-card--accent' : ''}`} data-category={entry.category}>
-                <dt className="font-medium" lang="zh">
+                <dt lang="zh">
                   {comparison.term === entry.term ? comparison.term : <a className="underline" href={wordLink(comparison.term)}>{comparison.term}</a>}
                 </dt>
                 <dd className="mt-2 text-sm leading-7 text-muted dark:text-muted-dark">{firstMeetingTerms[comparison.term][locale]}</dd>
@@ -130,7 +130,7 @@ function LinkSection({ icon, title, entries, source, messages }) {
   const { wordLink } = useArchiveLinks();
   return (
     <section className="archive-card p-5">
-      <h2 className="flex items-center gap-2 text-base font-medium">
+      <h2 className="flex items-center gap-2 text-base">
         {icon}
         {title}
       </h2>
@@ -145,7 +145,7 @@ function LinkSection({ icon, title, entries, source, messages }) {
                 source,
               })}
             >
-              <span className="block text-sm font-medium text-ink dark:text-moon">{entry.editable.term}</span>
+              <span className="block text-sm text-ink dark:text-moon">{entry.editable.term}</span>
               <span className="mt-1 block text-xs text-muted dark:text-muted-dark">{entry.editable.emotions.join('、')}</span>
             </a>
             {entry.category === '成语' && (

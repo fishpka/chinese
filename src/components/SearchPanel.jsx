@@ -80,7 +80,7 @@ export default function SearchPanel({
               <input
                 id="nuance-search"
                 ref={inputRef}
-                className="min-w-0 w-full bg-transparent text-lg font-medium outline-none placeholder:text-faint dark:placeholder:text-faint-dark sm:text-2xl"
+                className="min-w-0 w-full bg-transparent text-lg outline-none placeholder:text-faint dark:placeholder:text-faint-dark sm:text-2xl"
                 type="search"
                 value={query}
                 onBlur={() => { setIsSearchFocused(false); setActiveIndex(-1); }}
@@ -139,7 +139,7 @@ export default function SearchPanel({
                     role="option"
                   >
                     <span className="min-w-0">
-                      <span className="block truncate text-base font-medium text-ink dark:text-moon">{suggestion.term}</span>
+                      <span className="block truncate text-base text-ink dark:text-moon">{suggestion.term}</span>
                       <span className="mt-1 block text-xs tracking-[0.16em] text-muted dark:text-muted-dark">
                         {categoryNames[locale][suggestion.category]}
                       </span>
@@ -223,7 +223,7 @@ export default function SearchPanel({
                     {index + 1}
                   </span>
                   <span className="min-w-0">
-                    <span className="block truncate text-sm font-medium">{word.zh}</span>
+                    <span className="block truncate text-sm">{word.zh}</span>
                   </span>
                 </a>
               ))}
