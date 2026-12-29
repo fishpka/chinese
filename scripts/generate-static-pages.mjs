@@ -7,6 +7,7 @@ import { variantGroups } from '../src/data/entryPolicy.js';
 import { legacyWordRouteTargets, legacyEmotionRouteTargets } from '../src/data/legacyRouteTargets.js';
 import { createServer } from 'vite';
 import { loadSeoData, siteUrl, siteName, homeTitle, homeDescription, wordMetadata, categoryMetadata, breadcrumbSchema, wordUrl, emotionUrl, escapeHtml as e } from './seo-data.mjs';
+import { fortunes } from '../src/data/fortunes.js';
 const dist = path.resolve('dist');
 const { entries, emotions, aliases, excluded, legacyTerms } = await loadSeoData();
 const packedArchive = JSON.stringify(entries.map((entry) => packArchiveEntry(entry, true)));
@@ -121,6 +122,16 @@ try {
   await writePage(siteUrl, { title: homeTitle, description: homeDescription, url: siteUrl,
     content: renderArchive(entries, '/chinese/'), seed: bootstrap(entries.slice(0, 24), { archiveUrl: `/chinese/${archiveFile}` }),
     schema: { '@context': 'https://schema.org', '@type': 'WebSite', name: siteName, url: siteUrl, description: homeDescription, inLanguage: 'zh-Hans' },
+  });
+  const fortuneEntries = Object.values(fortunes).flat().map(([term]) => {
+    const entry = entries.find(item => item.term === term);
+    if (!entry) throw new Error('Missing fortune entry: ' + term);
+    return entry;
+  });
+  await writePage(new URL('fortune/', siteUrl).href, {
+    title: '成語籤詩｜中文語境', description: '選個主題，抽一支成語籤，讀懂成語與今日的生活提案。',
+    url: null, schema: null, pageType: 'fortune', noindex: true,
+    content: renderArchive(fortuneEntries, '/chinese/fortune/'), seed: bootstrap(fortuneEntries),
   });
   await writePage(new URL('review/', siteUrl).href, {
     title: '每日复习｜中文语境', description: '使用间隔重复复习已收藏的中文成语。',

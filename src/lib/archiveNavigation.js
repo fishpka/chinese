@@ -1,5 +1,5 @@
 import { createContext, useContext } from 'react';
-import { emotionPath, homePath, localeQueryValue, reviewPath, wordPath } from './routes.js';
+import { emotionPath, homePath, localeQueryValue, siteBase, reviewPath, wordPath } from './routes.js';
 
 export function archiveSearchParams({ locale, query, page }) {
   const params = new URLSearchParams();
@@ -17,6 +17,7 @@ export function useArchiveLinks() {
   const withState = (pathname) => state ? `${pathname}?${state}` : pathname;
   return {
     homeLink: (hash = '') => withState(homePath()) + hash,
+    fortuneLink: () => withState(siteBase + "/fortune/"),
     reviewLink: () => withState(reviewPath()),
     resultsLink: () => withState(homePath()) + (navigation.query || navigation.page > 1 ? '#results-heading' : ''),
     wordLink: (term) => withState(wordPath(term)),

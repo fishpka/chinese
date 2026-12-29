@@ -2,6 +2,7 @@ import { searchEntries } from './lib/search.js';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { loadTeachingDatabase } from './data/teachingDatabase.js';
 import { copy, searchPrompts } from './i18n.js';
+import FortunePage from './components/FortunePage.jsx';
 import Header from './components/Header.jsx';
 import Hero, { SearchMethod } from './components/Hero.jsx';
 import CategoryLinks from './components/CategoryLinks.jsx';
@@ -26,6 +27,7 @@ function getRoute(pathname) {
   const [section, slug] = relativePath.split('/');
 
   if (section === 'word' && slug) return { type: 'word', value: unslugify(slug) };
+  if (section === 'fortune') return { type: 'fortune' };
   if (section === 'review') return { type: 'review' };
   if (section === 'emotion' && slug) {
     const value = unslugify(slug);
@@ -250,7 +252,10 @@ export default function App({ initialDatabase, initialPathname, initialLocale, a
         onThemeToggle={handleThemeToggle}
       />
       <main id="main-content">
-        {route.type === 'review' ? (
+        {route.type === 'fortune' ? (
+          <FortunePage entries={database.entries} locale={locale} messages={messages}
+            flashcards={flashcards} onSave={handleToggleFavorite} />
+        ) : route.type === 'review' ? (
           database.loading ? (
             <p className="mx-auto my-20 text-sm text-muted dark:text-muted-dark" role="status">{messages.loading}</p>
           ) : database.error ? (

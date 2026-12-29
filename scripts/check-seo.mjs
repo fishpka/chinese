@@ -22,8 +22,9 @@ const emotionAliasTargets = new Map(Object.entries(legacyEmotionRouteTargets)
   .filter(([legacy, target]) => legacy !== target)
   .map(([legacy, target]) => [emotionUrl(legacy), emotionUrl(target)]));
 for (const [legacy, target] of emotionAliasTargets) aliasTargets.set(legacy, target);
+const fortuneUrl = new URL("fortune/", siteUrl).href;
 const reviewUrl = new URL("review/", siteUrl).href;
-const allUrls = new Set([reviewUrl, ...canonicalUrls, ...aliasTargets.keys(), ...emotionAliasTargets.keys(), ...excludedUrls, ...legacyTerms.map(wordUrl)]);
+const allUrls = new Set([fortuneUrl, reviewUrl, ...canonicalUrls, ...aliasTargets.keys(), ...emotionAliasTargets.keys(), ...excludedUrls, ...legacyTerms.map(wordUrl)]);
 const sitemap = await readFile('sitemap.xml', 'utf8');
 const unescape = (text) => text.replaceAll('&amp;', '&').replaceAll('&quot;', '"').replaceAll('&#39;', "'").replaceAll('&lt;', '<').replaceAll('&gt;', '>');
 const urls = [...sitemap.matchAll(/<loc>(.*?)<\/loc>/g)].map((match) => unescape(match[1]));
@@ -111,7 +112,7 @@ for (const [url, html] of docs) {
     const bare = target.origin + target.pathname;
     if (tag === 'a') {
       anchorCount++;
-      assert(bare === reviewUrl || canonicalUrls.has(bare), `${file}: internal anchor must target a canonical route: ${bare}`);
+      assert(bare === fortuneUrl || bare === reviewUrl || canonicalUrls.has(bare), `${file}: internal anchor must target a canonical route: ${bare}`);
       if (target.hash) {
         const targetHtml = pages.get(bare);
         assert(targetHtml.includes(`id="${decodeURIComponent(target.hash.slice(1))}"`), `${file}: broken fragment ${target.href}`);

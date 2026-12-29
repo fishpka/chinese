@@ -16,6 +16,7 @@ const pathsToReplace = [
   'noto-sans-license.txt',
   'ogimage.jpg',
   'robots.txt',
+  'fortune',
   'review',
   'sitemap.xml',
   'word',

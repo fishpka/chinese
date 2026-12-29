@@ -4,7 +4,7 @@ import { useArchiveLinks } from '../lib/archiveNavigation.js';
 import ThemeToggle from './ThemeToggle.jsx';
 
 export default function Header({ locale, messages, theme, onLocaleChange, onThemeToggle }) {
-  const { homeLink, reviewLink } = useArchiveLinks();
+  const { homeLink, reviewLink, fortuneLink } = useArchiveLinks();
   return (
     <header
       className="site-header sticky top-0 z-30 border-b border-line bg-canvas/90 backdrop-blur-xl dark:border-line-dark dark:bg-night/88"
@@ -32,7 +32,7 @@ export default function Header({ locale, messages, theme, onLocaleChange, onThem
         </a>
 
         <div className="flex items-center gap-6">
-          <nav className="hidden items-center gap-7 text-sm text-muted dark:text-muted-dark md:flex" aria-label="主要导览">
+          <nav className="hidden items-center gap-4 text-sm text-muted dark:text-muted-dark lg:flex" aria-label="主要导览">
             <a
               className="ink-link transition-colors hover:text-ink dark:hover:text-moon"
               href={homeLink('#explore')}
@@ -54,6 +54,7 @@ export default function Header({ locale, messages, theme, onLocaleChange, onThem
             >
               {messages.navDailyReview}
             </a>
+            <a className="text-accent dark:text-accent-soft" href={fortuneLink()}>{messages.navFortune}</a>
           </nav>
           <div className="locale-switcher hidden items-center border border-line dark:border-line-dark sm:flex" aria-label="Language">
             {locales.map((option) => (
@@ -75,7 +76,7 @@ export default function Header({ locale, messages, theme, onLocaleChange, onThem
           <ThemeToggle theme={theme} messages={messages} onToggle={onThemeToggle} />
         </div>
       </div>
-      <div className="flex items-center justify-center gap-1 border-t border-line px-2 py-1.5 dark:border-line-dark md:hidden">
+      <div className="flex items-center justify-center flex-wrap gap-1 border-t border-line px-2 py-1.5 dark:border-line-dark lg:hidden">
         <a
           className="inline-flex min-h-11 items-center px-2 text-xs text-accent dark:text-accent-soft"
           href={reviewLink()}
@@ -83,6 +84,7 @@ export default function Header({ locale, messages, theme, onLocaleChange, onThem
         >
           {messages.navDailyReview}
         </a>
+        <a className="inline-flex min-h-11 items-center px-1 text-xs text-accent dark:text-accent-soft" href={fortuneLink()}>{messages.navFortune}</a>
         <div className="flex items-center gap-0.5 sm:hidden" aria-label="Language">
           {locales.map((option) => (
             <button
