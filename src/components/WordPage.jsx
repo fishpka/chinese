@@ -1,3 +1,4 @@
+import IdiomArt from './IdiomArt.jsx';
 import { Network, Share2, Tags } from 'lucide-react';
 import { useState } from 'react';
 import { trackEvent } from '../lib/analytics/umami.js';
@@ -63,6 +64,7 @@ export default function WordPage({ entry, entries, locale, messages, connections
             </button>
           </div>
           <p className="mt-2 min-h-5 text-xs text-muted dark:text-muted-dark" role="status" aria-live="polite">{shareStatus}</p>
+          <IdiomArt term={entry.term} detail className="mx-auto mt-2 w-full max-w-sm lg:mx-0" />
           <div className="mt-5 flex flex-wrap gap-2">
             {[...new Set([entry.category, ...entry.editable.emotions])].map((emotion) => (
               <a

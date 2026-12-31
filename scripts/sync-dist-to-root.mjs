@@ -11,6 +11,7 @@ const pathsToReplace = [
   'brand-logo.jpg',
   'favicon.svg',
   'icons.svg',
+  'idiom-art',
   'index.html',
   'logo.png',
   'noto-sans-license.txt',

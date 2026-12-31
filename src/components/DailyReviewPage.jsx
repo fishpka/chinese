@@ -1,3 +1,4 @@
+import IdiomArt from './IdiomArt.jsx';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, Check, Clock3, Heart, RotateCcw } from 'lucide-react';
 import { Rating } from 'ts-fsrs';
@@ -395,6 +396,7 @@ function ReviewSession({ session, queueItem, entry, record, locale, messages, su
 
         {answerShown && (
           <div className="review-answer-content">
+            <IdiomArt term={term} className="mx-auto w-full max-w-56" />
             {pinyin && <p className="review-pinyin"><span>{messages.pinyinLabel}</span>{pinyin}</p>}
             {meaning && <Detail label={messages.englishExplanation} text={meaning} lang="en" />}
             {chineseExample && <Detail label={messages.chineseExample} text={chineseExample} lang="zh-CN" />}

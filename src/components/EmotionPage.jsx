@@ -1,3 +1,4 @@
+import IdiomArt from './IdiomArt.jsx';
 import { trackEvent } from '../lib/analytics/umami.js';
 import { useArchiveLinks } from '../lib/archiveNavigation.js';
 import { categoryGuides } from '../data/categoryGuides.js';
@@ -74,6 +75,7 @@ export default function EmotionPage({ category, entries, locale, messages }) {
                 category,
               })}
             >
+              <IdiomArt term={entry.term} className="float-right mb-3 ml-3 w-24" />
               <span className="block text-xl text-ink dark:text-moon">{entry.editable.term}</span>
               <span className="mt-3 block text-sm leading-7 text-muted dark:text-muted-dark">
                 {entry.editable.scenario}

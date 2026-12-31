@@ -1,3 +1,4 @@
+import IdiomArt from './IdiomArt.jsx';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Heart, BriefcaseBusiness, Coins, BookOpen, Leaf, Smartphone, Share2, Download } from 'lucide-react';
 import { fortunes } from '../data/fortunes.js';
@@ -170,6 +171,7 @@ export default function FortunePage({ entries, locale, messages, flashcards, onS
     </button> : <article ref={stage} tabIndex="-1" className="lot-result">
       <p className="lot-kicker">{draw.date} · {topic}</p>
       <h2 lang="zh-Hans">{entry.term}</h2>
+      <IdiomArt term={entry.term} className="mx-auto mb-5 w-full max-w-56" />
       <p className="lot-verse">{card[1]}</p>
       <dl>
         <dt>今日運勢</dt><dd>{card[2]}</dd>

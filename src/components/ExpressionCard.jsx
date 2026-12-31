@@ -1,3 +1,4 @@
+import IdiomArt from './IdiomArt.jsx';
 import { ExternalLink, Heart } from 'lucide-react';
 import { trackEvent } from '../lib/analytics/umami.js';
 import { useArchiveLinks } from '../lib/archiveNavigation.js';
@@ -111,6 +112,7 @@ function ReadCard({ entry, example, locale, messages, saved, onToggleFavorite })
         <ExternalLink size={13} />
       </a>
 
+      <IdiomArt term={entry.term} className="mx-auto mt-5 w-full max-w-64" />
       <dl className="mt-7 space-y-5 text-sm">
         <Detail label={messages.scenario} text={entry.editable.scenario || messages.fallback} />
         {example && <Detail label={messages.example} text={example} emphasized />}

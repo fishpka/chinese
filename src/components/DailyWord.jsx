@@ -1,3 +1,4 @@
+import IdiomArt from './IdiomArt.jsx';
 import { ArrowRight } from 'lucide-react';
 
 const categoryLabels = {
@@ -43,6 +44,7 @@ export default function DailyWord({ entry, locale, messages, loading = false, on
         className="border border-line bg-paper px-5 py-4 shadow-[0_1px_0_rgba(49,45,39,0.04)] dark:border-line-dark dark:bg-panel sm:px-6"
       >
         <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+          <IdiomArt term={entry.term} className="w-36 shrink-0 self-center" />
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-3">
               <p className="label">{messages.dailyWordLabel}</p>
